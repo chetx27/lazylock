@@ -307,3 +307,12 @@ class _TopBar extends StatelessWidget {
   }
 }
 
+class _EmptyHomeView extends StatelessWidget {
+  const _EmptyHomeView({
+    required this.lockState,
+    required this.onQuickAdd,
+  });
+
+  final LockVisualState lockState;
+  final VoidCallback onQuickAdd;
+
