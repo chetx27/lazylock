@@ -70,3 +70,62 @@ class LaterTodayList extends StatelessWidget {
     );
   }
 
+  void _showTaskActions(BuildContext context, Task task) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTokens.radiusSheet),
+        ),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppTokens.space20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  task.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.title(),
+                ),
+                const SizedBox(height: AppTokens.space16),
+                _SheetActionTile(
+                  icon: Icons.bolt_rounded,
+                  label: 'Do this NOW',
+                  accent: AppColors.lime,
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    onPromote(task);
+                  },
+                ),
+                _SheetActionTile(
+                  icon: Icons.check_circle_outline_rounded,
+                  label: 'Mark Done',
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    onDone(task);
+                  },
+                ),
+                _SheetActionTile(
+                  icon: Icons.delete_outline_rounded,
+                  label: 'Delete task',
+                  accent: AppColors.deepFried,
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    onDelete(task);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
