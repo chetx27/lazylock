@@ -93,3 +93,34 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Pushes a task's due time forward, updates snooze count, and logs it.
+  Future<void> snoozeTask({
+    required String logId,
+    required String taskId,
+    required DateTime previousDueAtUtc,
+    required DateTime newDueAtUtc,
+    required int nextSnoozeCount,
+    required bool isLocked,
+    required DateTime loggedAtUtc,
+  }) async {
+    await transaction(() async {
+      await (update(tasks)..where((t) => t.id.equals(taskId))).write(
+        TasksCompanion(
+          dueAtUtc: Value(newDueAtUtc.toUtc()),
+          snoozeCount: Value(nextSnoozeCount),
+          isSnoozeLocked: Value(isLocked),
+        ),
+      );
+      await into(snoozeLogs).insert(
+        SnoozeLogsCompanion.insert(
+          id: logId,
+          taskId: taskId,
+          actionType: SnoozeActionType.snooze,
+          previousDueAtUtc: previousDueAtUtc.toUtc(),
+          newDueAtUtc: newDueAtUtc.toUtc(),
+          loggedAtUtc: loggedAtUtc.toUtc(),
+        ),
+      );
+    });
+  }
+
