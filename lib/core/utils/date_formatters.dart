@@ -66,3 +66,28 @@ abstract final class DateFormatters {
       return 'Overdue ${overdue.inDays}d';
     }
 
+    if (diff.inMinutes < 60) {
+      final mins = diff.inMinutes < 1 ? 1 : diff.inMinutes;
+      return 'Due in ${mins}m';
+    }
+    if (diff.inHours < 6) {
+      final hours = diff.inHours;
+      final remMins = diff.inMinutes % 60;
+      return remMins == 0
+          ? 'Due in ${hours}h'
+          : 'Due in ${hours}h ${remMins}m';
+    }
+    return formatDayAndTime(local, nowLocal);
+  }
+
+  static String formatDurationMinutes(int minutes) {
+    if (minutes < 60) return '${minutes}m';
+    final hours = minutes ~/ 60;
+    final rem = minutes % 60;
+    return rem == 0 ? '${hours}h' : '${hours}h ${rem}m';
+  }
+
+  static bool isSameCalendarDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+}
