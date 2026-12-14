@@ -428,3 +428,25 @@ abstract final class TaskNlpParser {
     var cleaned = input.replaceAll(RegExp(r'\s+'), ' ').trim();
     cleaned = cleaned.replaceAll(RegExp(r'^[,:\-\s]+|[,:\-\s]+$'), '').trim();
 
+    String previous;
+    do {
+      previous = cleaned;
+      cleaned = cleaned.replaceFirst(_trailingDanglingPrep, '').trim();
+      cleaned = cleaned.replaceFirst(_leadingDanglingPrep, '').trim();
+      cleaned = cleaned.replaceAll(RegExp(r'^[,:\-\s]+|[,:\-\s]+$'), '').trim();
+    } while (cleaned != previous && cleaned.isNotEmpty);
+
+    return cleaned.isEmpty ? fallback : cleaned;
+  }
+
+  static String _formatRelativeChip(Duration offset, DateTime targetLocal) {
+    final mins = offset.inMinutes;
+    if (mins < 60) {
+      return 'In ${mins}m · ${DateFormatters.formatTime12h(targetLocal)}';
+    }
+    final hrs = mins ~/ 60;
+    final rem = mins % 60;
+    final durStr = rem == 0 ? '${hrs}h' : '${hrs}h ${rem}m';
+    return 'In $durStr · ${DateFormatters.formatTime12h(targetLocal)}';
+  }
+
