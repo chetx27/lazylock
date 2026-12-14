@@ -160,3 +160,31 @@ void main() {
       expect(d2.cleanTitle, 'read paper');
       expect(d2.dueAtLocal, DateTime(2026, 12, 14, 17, 0));
 
+      expect(d3.estimatedMinutes, 120);
+      expect(d3.kind, TaskKind.gitProject);
+      expect(d3.cleanTitle, 'project refactor');
+    });
+
+    test('strips dangling prepositions cleanly', () {
+      final now = DateTime(2026, 12, 14, 10, 0);
+      final draft = TaskNlpParser.parse(
+        'DBMS record by fri at 5pm',
+        nowLocal: now,
+      );
+
+      expect(draft.cleanTitle, 'DBMS record');
+      expect(draft.dueAtLocal, DateTime(2026, 12, 18, 17, 0));
+    });
+
+    test('returns null dueAtLocal and hasExplicitTime=false when no time found', () {
+      final now = DateTime(2026, 12, 14, 10, 0);
+      final draft = TaskNlpParser.parse('read OS chapter 4', nowLocal: now);
+
+      expect(draft.cleanTitle, 'read OS chapter 4');
+      expect(draft.hasExplicitTime, isFalse);
+      expect(draft.dueAtLocal, isNull);
+      expect(draft.kind, TaskKind.general);
+      expect(draft.estimatedMinutes, 30);
+    });
+  });
+}
