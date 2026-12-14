@@ -380,3 +380,18 @@ abstract final class TaskNlpParser {
     // 8. Clean up dangling prepositions/punctuation from title.
     final cleanTitle = _cleanRemainingTitle(working, fallback: trimmedRaw);
 
+    return ParsedTaskDraft(
+      rawInput: rawInput,
+      cleanTitle: cleanTitle,
+      dueAtLocal: dueAtLocal,
+      hasExplicitTime: dueAtLocal != null,
+      timeChipLabel: timeChipLabel,
+      rolledToTomorrow: rolledToTomorrow,
+      recurrenceRule: recurrenceRule,
+      recurrenceLabel: recurrenceLabel,
+      estimatedMinutes: estimatedMinutes,
+      hasExplicitDuration: hasExplicitDuration,
+      kind: kind,
+    );
+  }
+
