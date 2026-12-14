@@ -64,3 +64,16 @@ abstract final class AppTypography {
         color: color,
       );
 
+  static TextStyle mono({
+    double fontSize = 13,
+    FontWeight fontWeight = FontWeight.w600,
+    Color color = AppColors.textPrimary,
+  }) =>
+      GoogleFonts.jetBrainsMono(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        height: 1.2,
+        color: color,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+}
