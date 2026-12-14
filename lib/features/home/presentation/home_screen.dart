@@ -190,3 +190,25 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _completeWithUndo(
+    BuildContext context,
+    WidgetRef ref,
+    Task task,
+  ) async {
+    final controller = ref.read(tasksControllerProvider.notifier);
+    await controller.completeTask(task);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Text('Done: ${task.title}'),
+          action: SnackBarAction(
+            label: 'UNDO',
+            onPressed: () => controller.restoreTask(task.id),
+          ),
+        ),
+      );
+  }
+
