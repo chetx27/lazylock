@@ -167,3 +167,24 @@ class TasksController extends Notifier<void> {
     return nextCount;
   }
 
+  void promoteToNow(Task task) {
+    ref.read(promotedTaskIdProvider.notifier).state = task.id;
+    unawaited(LazyHaptics.chipLockedIn());
+  }
+
+  Future<void> rescheduleTask(Task task, DateTime newDueLocal) async {
+    await _db.updateTaskDue(task.id, newDueLocal.toUtc());
+    unawaited(LazyHaptics.chipLockedIn());
+  }
+
+  Future<void> pushAllOverdueToTonight(List<Task> overdueTasks) async {
+    if (overdueTasks.isEmpty) return;
+    final tonightUtc =
+        TaskNlpParser.computeTonightTarget(_clock.nowLocal()).toUtc();
+    await _db.pushTasksToTarget(
+      overdueTasks.map((t) => t.id).toList(),
+      tonightUtc,
+    );
+    unawaited(LazyHaptics.chipLockedIn());
+  }
+}
