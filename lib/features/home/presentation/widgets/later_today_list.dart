@@ -28,3 +28,45 @@ class LaterTodayList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              Text(
+                header.toUpperCase(),
+                style: AppTypography.label(color: AppColors.textSecondary),
+              ),
+              const SizedBox(width: AppTokens.space8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCard,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                ),
+                child: Text(
+                  '${items.length}',
+                  style: AppTypography.mono(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppTokens.space12),
+        for (var i = 0; i < items.length; i++) ...[
+          _CompactTaskRow(
+            task: items[i].task,
+            nowLocal: nowLocal,
+            onTap: () => _showTaskActions(context, items[i].task),
+          ),
+          if (i < items.length - 1) const SizedBox(height: AppTokens.space8),
+        ],
+      ],
+    );
+  }
+
