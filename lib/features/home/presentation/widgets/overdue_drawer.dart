@@ -107,3 +107,40 @@ class _OverdueDrawerState extends State<OverdueDrawer> {
                         style: AppTypography.label(color: AppColors.lime),
                       ),
                       style: OutlinedButton.styleFrom(
+                        side: const BorderSide(
+                          color: AppColors.limeBorderActive,
+                        ),
+                        backgroundColor: AppColors.limeSubtle,
+                        minimumSize: const Size(0, AppTokens.minTouchTarget - 4),
+                        shape: const StadiumBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space12),
+                  for (final ranked in widget.items)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppTokens.space8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  ranked.task.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.body(),
+                                ),
+                                Text(
+                                  DateFormatters.formatCompactDue(
+                                    ranked.task.dueAtUtc.toLocal(),
+                                    widget.nowLocal,
+                                  ),
+                                  style: AppTypography.mono(
+                                    fontSize: 11,
+                                    color: AppColors.cooked,
+                                  ),
+                                ),
+                              ],
+                            ),
