@@ -206,3 +206,6 @@ class NowHeroCard extends StatelessWidget {
   }
 }
 
+class _SnoozePips extends StatelessWidget {
+  const _SnoozePips({required this.snoozeCount});
+
