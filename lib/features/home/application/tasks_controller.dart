@@ -99,3 +99,32 @@ class TasksController extends Notifier<void> {
         TaskNlpParser.computeTonightTarget(nowLocal);
     final id = _uuid.v4();
 
+    await _db.insertTask(
+      TasksCompanion.insert(
+        id: id,
+        title: draft.cleanTitle,
+        kind: Value(draft.kind),
+        status: const Value(TaskStatus.active),
+        dueAtUtc: dueLocal.toUtc(),
+        recurrenceRule: Value(draft.recurrenceRule),
+        estimatedMinutes: Value(draft.estimatedMinutes),
+        createdAtUtc: nowUtc,
+      ),
+    );
+
+    unawaited(LazyHaptics.taskCreated());
+    return id;
+  }
+
+  Future<void> completeTask(Task task) async {
+    final nowUtc = _clock.nowUtc();
+    if (ref.read(promotedTaskIdProvider) == task.id) {
+      ref.read(promotedTaskIdProvider.notifier).state = null;
+    }
+    await _db.markTaskCompleted(task.id, nowUtc);
+    ref
+        .read(lockVisualStateProvider.notifier)
+        .triggerPulse(LockVisualState.taskDoneBurst);
+    unawaited(LazyHaptics.taskDone());
+  }
+
