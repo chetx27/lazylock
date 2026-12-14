@@ -20,3 +20,23 @@ class RankedTask {
   final bool isActiveFocus;
 }
 
+class HomeTaskBuckets {
+  const HomeTaskBuckets({
+    required this.nowTask,
+    required this.laterToday,
+    required this.upcoming,
+    required this.overdue,
+  });
+
+  final RankedTask? nowTask;
+  final List<RankedTask> laterToday;
+  final List<RankedTask> upcoming;
+  final List<RankedTask> overdue;
+
+  bool get isEmpty =>
+      nowTask == null &&
+      laterToday.isEmpty &&
+      upcoming.isEmpty &&
+      overdue.isEmpty;
+}
+
