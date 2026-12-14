@@ -128,3 +128,25 @@ class TasksController extends Notifier<void> {
     unawaited(LazyHaptics.taskDone());
   }
 
+  Future<void> deleteTask(Task task) async {
+    if (ref.read(promotedTaskIdProvider) == task.id) {
+      ref.read(promotedTaskIdProvider.notifier).state = null;
+    }
+    await _db.softDeleteTask(task.id);
+  }
+
+  Future<void> restoreTask(String taskId) async {
+    await _db.restoreTask(taskId);
+  }
+
+  Future<int> snoozeTask(
+    Task task, {
+    Duration offset = const Duration(minutes: 30),
+  }) async {
+    final nowUtc = _clock.nowUtc();
+    final baseUtc = task.dueAtUtc.toUtc().isAfter(nowUtc)
+        ? task.dueAtUtc.toUtc()
+        : nowUtc;
+    final nextDueUtc = baseUtc.add(offset);
+    final nextCount = task.snoozeCount + 1;
+
