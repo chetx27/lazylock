@@ -33,3 +33,22 @@ abstract final class DateFormatters {
     return '$hour12:$minute $period';
   }
 
+  static String formatDayAndTime(DateTime local, DateTime nowLocal) {
+    if (isSameCalendarDay(local, nowLocal)) {
+      return 'Today, ${formatTime12h(local)}';
+    }
+    final tomorrow = DateTime(nowLocal.year, nowLocal.month, nowLocal.day + 1);
+    if (isSameCalendarDay(local, tomorrow)) {
+      return 'Tomorrow, ${formatTime12h(local)}';
+    }
+    final weekday = _weekdays[local.weekday - 1];
+    final daysAway = DateTime(local.year, local.month, local.day)
+        .difference(DateTime(nowLocal.year, nowLocal.month, nowLocal.day))
+        .inDays;
+    if (daysAway > 1 && daysAway < 7) {
+      return '$weekday, ${formatTime12h(local)}';
+    }
+    final month = _months[local.month - 1];
+    return '$weekday, $month ${local.day} · ${formatTime12h(local)}';
+  }
+
