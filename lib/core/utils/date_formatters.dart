@@ -52,3 +52,17 @@ abstract final class DateFormatters {
     return '$weekday, $month ${local.day} · ${formatTime12h(local)}';
   }
 
+  static String formatCompactDue(DateTime local, DateTime nowLocal) {
+    final diff = local.difference(nowLocal);
+    if (diff.isNegative) {
+      final overdue = nowLocal.difference(local);
+      if (overdue.inMinutes < 60) {
+        final mins = overdue.inMinutes < 1 ? 1 : overdue.inMinutes;
+        return 'Overdue ${mins}m';
+      }
+      if (overdue.inHours < 24) {
+        return 'Overdue ${overdue.inHours}h';
+      }
+      return 'Overdue ${overdue.inDays}d';
+    }
+
