@@ -40,3 +40,38 @@ class HomeTaskBuckets {
       overdue.isEmpty;
 }
 
+/// Deterministic scoring and bucketing engine for the single-screen Home view.
+abstract final class NowRanker {
+  static HomeTaskBuckets rankAndBucket({
+    required List<Task> activeTasks,
+    required DateTime nowUtc,
+    String? activeFocusTaskId,
+    String? promotedTaskId,
+    bool leetcodeCompletedToday = false,
+    bool githubCompletedToday = false,
+  }) {
+    final onlyActive =
+        activeTasks.where((t) => t.status == TaskStatus.active).toList();
+    if (onlyActive.isEmpty) {
+      return const HomeTaskBuckets(
+        nowTask: null,
+        laterToday: [],
+        upcoming: [],
+        overdue: [],
+      );
+    }
+
+    final nowLocal = nowUtc.toLocal();
+
+    final ranked = onlyActive.map((task) {
+      return _scoreTask(
+        task: task,
+        nowUtc: nowUtc,
+        nowLocal: nowLocal,
+        activeFocusTaskId: activeFocusTaskId,
+        promotedTaskId: promotedTaskId,
+        leetcodeCompletedToday: leetcodeCompletedToday,
+        githubCompletedToday: githubCompletedToday,
+      );
+    }).toList();
+
