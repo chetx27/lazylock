@@ -212,3 +212,10 @@ class _SnoozePips extends StatelessWidget {
   final int snoozeCount;
 
   @override
+  Widget build(BuildContext context) {
+    final filledCount = snoozeCount.clamp(0, 3);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 3; i++) ...[
+          Container(
