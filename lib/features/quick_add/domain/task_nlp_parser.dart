@@ -296,3 +296,84 @@ abstract final class TaskNlpParser {
     var rolledToTomorrow = false;
     String? timeChipLabel;
 
+    if (relativeOffset != null) {
+      dueAtLocal = nowLocal.add(relativeOffset);
+      timeChipLabel = _formatRelativeChip(relativeOffset, dueAtLocal);
+    } else if (isTonight) {
+      if (explicitTime != null) {
+        final candidate = DateTime(
+          nowLocal.year,
+          nowLocal.month,
+          nowLocal.day,
+          explicitTime.hour,
+          explicitTime.minute,
+        );
+        dueAtLocal = candidate.isAfter(nowLocal)
+            ? candidate
+            : computeTonightTarget(nowLocal);
+      } else {
+        dueAtLocal = computeTonightTarget(nowLocal);
+      }
+      timeChipLabel = 'Tonight, ${DateFormatters.formatTime12h(dueAtLocal)}';
+    } else if (isTomorrow) {
+      final hour = explicitTime?.hour ?? 9;
+      final minute = explicitTime?.minute ?? 0;
+      dueAtLocal = DateTime(
+        nowLocal.year,
+        nowLocal.month,
+        nowLocal.day + 1,
+        hour,
+        minute,
+      );
+      timeChipLabel = 'Tomorrow, ${DateFormatters.formatTime12h(dueAtLocal)}';
+    } else if (targetWeekday != null) {
+      final hour = explicitTime?.hour ?? 9;
+      final minute = explicitTime?.minute ?? 0;
+      final daysAhead = (targetWeekday - nowLocal.weekday + 7) % 7;
+      var candidate = DateTime(
+        nowLocal.year,
+        nowLocal.month,
+        nowLocal.day + daysAhead,
+        hour,
+        minute,
+      );
+      if (!candidate.isAfter(nowLocal)) {
+        candidate = candidate.add(const Duration(days: 7));
+      }
+      dueAtLocal = candidate;
+      timeChipLabel = DateFormatters.formatDayAndTime(dueAtLocal, nowLocal);
+    } else if (isToday) {
+      if (explicitTime != null) {
+        final candidate = DateTime(
+          nowLocal.year,
+          nowLocal.month,
+          nowLocal.day,
+          explicitTime.hour,
+          explicitTime.minute,
+        );
+        if (!candidate.isAfter(nowLocal)) {
+          dueAtLocal = candidate.add(const Duration(days: 1));
+          rolledToTomorrow = true;
+        } else {
+          dueAtLocal = candidate;
+        }
+      } else {
+        dueAtLocal = computeTonightTarget(nowLocal);
+      }
+      timeChipLabel = DateFormatters.formatDayAndTime(dueAtLocal, nowLocal);
+    } else if (explicitTime != null) {
+      var candidate = DateTime(
+        nowLocal.year,
+        nowLocal.month,
+        nowLocal.day,
+        explicitTime.hour,
+        explicitTime.minute,
+      );
+      if (!candidate.isAfter(nowLocal)) {
+        candidate = candidate.add(const Duration(days: 1));
+        rolledToTomorrow = true;
+      }
+      dueAtLocal = candidate;
+      timeChipLabel = DateFormatters.formatDayAndTime(dueAtLocal, nowLocal);
+    }
+
