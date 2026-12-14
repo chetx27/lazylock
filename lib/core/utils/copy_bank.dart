@@ -24,3 +24,13 @@ abstract final class CopyBank {
   static const String leetcodeAutoDone = 'AC spotted. Streak safe.';
   static const String githubAutoDone = 'Green square secured.';
 
+  static const String cookedChill = 'Chill — plenty of runway.';
+  static const String cookedSweating =
+      "Sweating — clock's ticking, start one.";
+  static const String cookedCooked =
+      'Cooked — more work than chill time left.';
+  static const String cookedDeepFried =
+      'Deep fried — cut scope or pull an all-nighter.';
+  static const String nightCheck =
+      "3 things still open before midnight. Don't fold now.";
+}
