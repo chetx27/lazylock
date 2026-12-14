@@ -124,3 +124,10 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  /// Updates a task's due timestamp without modifying snooze count (e.g. triage/promote).
+  Future<void> updateTaskDue(String taskId, DateTime newDueAtUtc) async {
+    await (update(tasks)..where((t) => t.id.equals(taskId))).write(
+      TasksCompanion(dueAtUtc: Value(newDueAtUtc.toUtc())),
+    );
+  }
+
