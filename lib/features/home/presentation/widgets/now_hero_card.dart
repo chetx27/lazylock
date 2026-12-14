@@ -211,3 +211,4 @@ class _SnoozePips extends StatelessWidget {
 
   final int snoozeCount;
 
+  @override
