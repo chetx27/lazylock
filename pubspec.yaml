@@ -1,0 +1,8 @@
+name: lazylock
+description: "Write it once. LazyLock keeps bringing it back until it's done."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
