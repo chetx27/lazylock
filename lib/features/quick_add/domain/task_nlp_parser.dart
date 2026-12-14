@@ -91,3 +91,40 @@ abstract final class TaskNlpParser {
     caseSensitive: false,
   );
 
+  static final RegExp _time12hRegex = RegExp(
+    r'(?:\b(?:at|by|before)\s+)?\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(am|pm)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _time24hRegex = RegExp(
+    r'(?:\b(?:at|by|before)\s+)?\b([01]?\d|2[0-3]):([0-5]\d)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _trailingDanglingPrep = RegExp(
+    r'(?:\s+|\b)(at|on|by|for|due|before|until)\s*$',
+    caseSensitive: false,
+  );
+
+  static final RegExp _leadingDanglingPrep = RegExp(
+    r'^(at|on|by|for|due|before|until)\b\s*',
+    caseSensitive: false,
+  );
+
+  /// Computes the default "tonight" DateTime for the given local clock.
+  /// - 9:00 PM today if before 9:00 PM
+  /// - `now + 1h` capped at 11:30 PM if between 9:00 PM and 11:30 PM
+  /// - `now + 30m` if already past 11:30 PM so it never lands in the past
+  static DateTime computeTonightTarget(DateTime nowLocal) {
+    final ninePm = DateTime(nowLocal.year, nowLocal.month, nowLocal.day, 21, 0);
+    if (nowLocal.isBefore(ninePm)) {
+      return ninePm;
+    }
+    final cap = DateTime(nowLocal.year, nowLocal.month, nowLocal.day, 23, 30);
+    if (nowLocal.isBefore(cap)) {
+      final plusOneHour = nowLocal.add(const Duration(hours: 1));
+      return plusOneHour.isAfter(cap) ? cap : plusOneHour;
+    }
+    return nowLocal.add(const Duration(minutes: 30));
+  }
+
