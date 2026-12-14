@@ -48,3 +48,36 @@ class _ReactiveLockIconState extends State<ReactiveLockIcon>
     );
   }
 
+  @override
+  void didUpdateWidget(covariant ReactiveLockIcon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state != oldWidget.state) {
+      if (widget.state == LockVisualState.taskDoneBurst ||
+          widget.state == LockVisualState.snoozeTremor ||
+          widget.state == LockVisualState.snoozeLocked) {
+        _reactionController.forward(from: 0.0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    _reactionController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_pulseController, _reactionController]),
+        builder: (context, _) {
+          final tremorDx = widget.state == LockVisualState.snoozeTremor
+              ? math.sin(_reactionController.value * math.pi * 6) *
+                  3.0 *
+                  (1.0 - _reactionController.value)
+              : 0.0;
+
