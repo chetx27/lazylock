@@ -56,3 +56,23 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppTokens.radiusSheet),
           ),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.surfaceCardActive,
+        contentTextStyle: AppTypography.body(),
+        actionTextColor: AppColors.lime,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+          side: const BorderSide(color: AppColors.cardBorder),
+        ),
+      ),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: AppColors.lime,
+        selectionColor: AppColors.limeSubtle,
+        selectionHandleColor: AppColors.lime,
+      ),
+    );
+  }
+}
