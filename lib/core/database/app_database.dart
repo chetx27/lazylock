@@ -131,3 +131,16 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Pushes all supplied overdue tasks to tonight's target timestamp in a transaction.
+  Future<void> pushTasksToTarget(
+    List<String> taskIds,
+    DateTime targetUtc,
+  ) async {
+    if (taskIds.isEmpty) return;
+    await transaction(() async {
+      await (update(tasks)..where((t) => t.id.isIn(taskIds))).write(
+        TasksCompanion(dueAtUtc: Value(targetUtc.toUtc())),
+      );
+    });
+  }
+}
