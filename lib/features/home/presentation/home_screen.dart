@@ -245,3 +245,65 @@ class HomeScreen extends ConsumerWidget {
     _showToast(context, CopyBank.snoozeToast(nextCount));
   }
 
+  void _showToast(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text(message),
+        ),
+      );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.lockState});
+
+  final LockVisualState lockState;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        ReactiveLockIcon(state: lockState, size: 30),
+        const SizedBox(width: AppTokens.space12),
+        Text(
+          'LAZYLOCK',
+          style: AppTypography.title().copyWith(letterSpacing: 1.0),
+        ),
+        const Spacer(),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppColors.limeSubtle,
+            borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+            border: Border.all(color: AppColors.limeBorderActive),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: const BoxDecoration(
+                  color: AppColors.lime,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                'CHILL',
+                style: AppTypography.mono(
+                  fontSize: 11,
+                  color: AppColors.lime,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
