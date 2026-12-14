@@ -159,3 +159,40 @@ class _ReactiveLockPainter extends CustomPainter {
       );
     }
 
+    // Lock body dimensions.
+    final bodyWidth = size.width * 0.56;
+    final bodyHeight = size.height * 0.42;
+    final bodyRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(center.dx, center.dy + size.height * 0.11),
+        width: bodyWidth,
+        height: bodyHeight,
+      ),
+      Radius.circular(size.width * 0.12),
+    );
+
+    // Shackle lift depending on state.
+    final double shackleLift;
+    if (state == LockVisualState.chillIdle) {
+      shackleLift = size.height * (0.06 + pulse * 0.025);
+    } else if (state == LockVisualState.taskDoneBurst) {
+      final elastic = Curves.elasticOut.transform(reaction.clamp(0.0, 1.0));
+      shackleLift = size.height * (0.04 + elastic * 0.10);
+    } else if (state == LockVisualState.snoozeLocked) {
+      final slam = Curves.easeOutBack.transform(reaction.clamp(0.0, 1.0));
+      shackleLift = size.height * 0.05 * (1.0 - slam);
+    } else {
+      shackleLift = 0.0;
+    }
+
+    final shackleRadius = bodyWidth * 0.30;
+    final shackleCenterY = bodyRect.top - shackleLift;
+    final shacklePath = Path()
+      ..moveTo(center.dx - shackleRadius, bodyRect.top + size.height * 0.03)
+      ..lineTo(center.dx - shackleRadius, shackleCenterY)
+      ..arcToPoint(
+        Offset(center.dx + shackleRadius, shackleCenterY),
+        radius: Radius.circular(shackleRadius),
+        clockwise: true,
+      );
+
