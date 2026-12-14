@@ -49,3 +49,49 @@ void main() {
       expect(buckets.nowTask, isNull);
     });
 
+    test('ranks active focus session above overdue and streak-at-risk tasks', () {
+      final nowLocal = DateTime(2026, 12, 14, 22, 0);
+      final overdue = _makeTask(
+        id: 'overdue',
+        title: 'Overdue lab',
+        dueLocal: nowLocal.subtract(const Duration(hours: 3)),
+      );
+      final focusTask = _makeTask(
+        id: 'focus',
+        title: 'Normal later task',
+        dueLocal: nowLocal.add(const Duration(hours: 5)),
+      );
+
+      final buckets = NowRanker.rankAndBucket(
+        activeTasks: [overdue, focusTask],
+        nowUtc: nowLocal.toUtc(),
+        activeFocusTaskId: 'focus',
+      );
+
+      expect(buckets.nowTask?.task.id, 'focus');
+      expect(buckets.nowTask?.isActiveFocus, isTrue);
+      expect(buckets.overdue.map((e) => e.task.id), ['overdue']);
+    });
+
+    test('prioritizes promoted task over overdue tasks unless focus is active', () {
+      final nowLocal = DateTime(2026, 12, 14, 15, 0);
+      final overdue = _makeTask(
+        id: 'overdue',
+        title: 'Overdue lab',
+        dueLocal: nowLocal.subtract(const Duration(hours: 2)),
+      );
+      final promoted = _makeTask(
+        id: 'promoted',
+        title: 'Read notes',
+        dueLocal: nowLocal.add(const Duration(hours: 4)),
+      );
+
+      final buckets = NowRanker.rankAndBucket(
+        activeTasks: [overdue, promoted],
+        nowUtc: nowLocal.toUtc(),
+        promotedTaskId: 'promoted',
+      );
+
+      expect(buckets.nowTask?.task.id, 'promoted');
+    });
+
