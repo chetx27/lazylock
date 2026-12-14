@@ -30,3 +30,34 @@ class ParsedTaskDraft {
   final TaskKind kind;
 }
 
+/// Pure Dart, zero-LLM natural-language task parser.
+abstract final class TaskNlpParser {
+  static final RegExp _leetcodeRegex = RegExp(
+    r'\b(leetcode|lc|dsa)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _gitRegex = RegExp(
+    r'\b(git|github|commit|push|repo|pr|pull\s+request|project)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _relativeRegex = RegExp(
+    r'\bin\s+(\d+(?:\.\d+)?)\s*(hrs?|hours?|mins?|minutes?|h|m)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _durationRegex = RegExp(
+    r'(?:^|\s)(?:for\s+)?(\d+(?:\.\d+)?)\s*(hrs?|hours?|mins?|minutes?|h|m)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _dailyRegex = RegExp(
+    r'\b(every\s+day|everyday|daily)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _weekdaysRegex = RegExp(
+    r'\b(every\s+weekday|weekdays)\b',
+    caseSensitive: false,
+  );
+
