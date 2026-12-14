@@ -31,3 +31,11 @@ class NowHeroCard extends StatelessWidget {
     final estLabel =
         '~${DateFormatters.formatDurationMinutes(task.estimatedMinutes)}';
 
+    final duePillColor =
+        isOverdue ? AppColors.cookedSubtle : AppColors.surfaceCardActive;
+    final dueTextColor =
+        isOverdue ? AppColors.cooked : AppColors.textPrimary;
+    final dueBorderColor = isOverdue
+        ? AppColors.cooked.withValues(alpha: 0.4)
+        : AppColors.cardBorder;
+
