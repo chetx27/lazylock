@@ -246,3 +246,32 @@ class _ReactiveLockPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
+    // Micro lime particle burst on taskDoneBurst.
+    if (state == LockVisualState.taskDoneBurst && reaction > 0.0 && reaction < 1.0) {
+      final particlePaint = Paint()
+        ..color = AppColors.lime.withValues(alpha: (1.0 - reaction).clamp(0.0, 1.0));
+      const count = 6;
+      for (var i = 0; i < count; i++) {
+        final angle = (2 * math.pi / count) * i - math.pi / 6;
+        final distance = size.width * (0.28 + reaction * 0.24);
+        final pos = Offset(
+          center.dx + math.cos(angle) * distance,
+          center.dy + math.sin(angle) * distance,
+        );
+        canvas.drawCircle(
+          pos,
+          size.width * 0.04 * (1.0 - reaction * 0.6),
+          particlePaint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReactiveLockPainter oldDelegate) {
+    return oldDelegate.state != state ||
+        oldDelegate.pulse != pulse ||
+        oldDelegate.reaction != reaction ||
+        oldDelegate.focusProgress != focusProgress;
+  }
+}
