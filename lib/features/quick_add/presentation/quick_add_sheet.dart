@@ -149,3 +149,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     await _save(overrideDueLocal: combined);
   }
 
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final hasText = _draft.cleanTitle.isNotEmpty;
+    final nowLocal = ref.read(clockServiceProvider).nowLocal();
+
