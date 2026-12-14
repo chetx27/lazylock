@@ -31,3 +31,19 @@ abstract final class AppTypography {
         color: color,
       );
 
+  static TextStyle body({Color color = AppColors.textPrimary}) =>
+      GoogleFonts.inter(
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+        height: 1.4,
+        color: color,
+      );
+
+  static TextStyle bodySemiBold({Color color = AppColors.textPrimary}) =>
+      GoogleFonts.inter(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        height: 1.35,
+        color: color,
+      );
+
