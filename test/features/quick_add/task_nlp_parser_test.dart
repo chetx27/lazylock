@@ -51,3 +51,32 @@ void main() {
       expect(d2.dueAtLocal, DateTime(2026, 12, 15, 18, 30));
     });
 
+    test('parses relative durations "in 2h" and "in 45m"', () {
+      final now = DateTime(2026, 12, 14, 10, 15);
+      final d1 = TaskNlpParser.parse('review PR in 2h', nowLocal: now);
+      final d2 = TaskNlpParser.parse('lc daily in 45m', nowLocal: now);
+
+      expect(d1.cleanTitle, 'review PR');
+      expect(d1.kind, TaskKind.gitProject);
+      expect(d1.dueAtLocal, DateTime(2026, 12, 14, 12, 15));
+
+      expect(d2.cleanTitle, 'lc');
+      expect(d2.kind, TaskKind.leetcode);
+      expect(d2.recurrenceRule, 'daily');
+      expect(d2.dueAtLocal, DateTime(2026, 12, 14, 11, 0));
+    });
+
+    test('rolls past explicit time today to tomorrow and sets rolledToTomorrow', () {
+      final now = DateTime(2026, 12, 14, 14, 0); // 2:00 PM
+      final draft = TaskNlpParser.parse('standup 9am', nowLocal: now);
+
+      expect(draft.cleanTitle, 'standup');
+      expect(draft.rolledToTomorrow, isTrue);
+      expect(draft.dueAtLocal, DateTime(2026, 12, 15, 9, 0));
+    });
+
+    test('parses "midnight" as 23:59 and "noon" as 12:00', () {
+      final now = DateTime(2026, 12, 14, 10, 0);
+      final dMid = TaskNlpParser.parse('lab upload midnight', nowLocal: now);
+      final dNoon = TaskNlpParser.parse('email prof noon', nowLocal: now);
+
