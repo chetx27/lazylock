@@ -144,3 +144,39 @@ class _OverdueDrawerState extends State<OverdueDrawer> {
                                 ),
                               ],
                             ),
+                          ),
+                          IconButton(
+                            tooltip: 'Push to tonight',
+                            onPressed: () =>
+                                widget.onPushSingleToTonight(ranked.task),
+                            icon: const Icon(
+                              Icons.schedule_rounded,
+                              size: 20,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Mark Done',
+                            onPressed: () => widget.onDone(ranked.task),
+                            icon: const Icon(
+                              Icons.check_rounded,
+                              size: 20,
+                              color: AppColors.lime,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            crossFadeState: _expanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 220),
+          ),
+        ],
+      ),
+    );
+  }
+}
