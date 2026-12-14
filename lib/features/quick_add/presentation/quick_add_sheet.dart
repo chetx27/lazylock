@@ -303,3 +303,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   }
 }
 
+class _ParsedTokenChip extends StatelessWidget {
+  const _ParsedTokenChip({
+    required this.label,
+    required this.highlighted,
+  });
+
