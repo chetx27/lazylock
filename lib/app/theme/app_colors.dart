@@ -7,3 +7,12 @@ abstract final class AppColors {
   static const Color surfaceCardActive = Color(0xFF18181D);
   static const Color cardBorder = Color(0xFF27272F);
 
+  static const Color lime = Color(0xFFCCFF00);
+  static const Color limeBorderActive = Color(0x59CCFF00); // 35% opacity
+  static const Color limeSubtle = Color(0x1ACCFF00); // 10% opacity
+  static const Color onLime = Color(0xFF09090B);
+
+  static const Color textPrimary = Color(0xFFF4F4F6);
+  static const Color textSecondary = Color(0xFF8E8E98);
+  static const Color textTertiary = Color(0xFF52525B);
+
