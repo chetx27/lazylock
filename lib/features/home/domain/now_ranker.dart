@@ -75,3 +75,31 @@ abstract final class NowRanker {
       );
     }).toList();
 
+    ranked.sort((a, b) {
+      final scoreCmp = b.score.compareTo(a.score);
+      if (scoreCmp != 0) return scoreCmp;
+      final dueCmp = a.task.dueAtUtc.compareTo(b.task.dueAtUtc);
+      if (dueCmp != 0) return dueCmp;
+      return a.task.createdAtUtc.compareTo(b.task.createdAtUtc);
+    });
+
+    final nowTask = ranked.first;
+    final rest = ranked.sublist(1);
+
+    final laterToday = <RankedTask>[];
+    final upcoming = <RankedTask>[];
+    final overdue = <RankedTask>[];
+
+    for (final item in rest) {
+      if (item.isOverdue) {
+        overdue.add(item);
+      } else if (DateFormatters.isSameCalendarDay(
+        item.task.dueAtUtc.toLocal(),
+        nowLocal,
+      )) {
+        laterToday.add(item);
+      } else {
+        upcoming.add(item);
+      }
+    }
+
