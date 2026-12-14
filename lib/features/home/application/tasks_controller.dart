@@ -60,3 +60,24 @@ final lockVisualStateProvider =
 class LockVisualStateNotifier extends Notifier<LockVisualState> {
   Timer? _resetTimer;
 
+  @override
+  LockVisualState build() {
+    ref.onDispose(() => _resetTimer?.cancel());
+    return LockVisualState.chillIdle;
+  }
+
+  void triggerPulse(LockVisualState transientState) {
+    _resetTimer?.cancel();
+    state = transientState;
+    _resetTimer = Timer(const Duration(milliseconds: 750), () {
+      state = LockVisualState.chillIdle;
+    });
+  }
+}
+
+final tasksControllerProvider =
+    NotifierProvider<TasksController, void>(TasksController.new);
+
+class TasksController extends Notifier<void> {
+  static const Uuid _uuid = Uuid();
+
