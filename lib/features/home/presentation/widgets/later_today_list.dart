@@ -129,3 +129,14 @@ class LaterTodayList extends StatelessWidget {
   }
 }
 
+class _CompactTaskRow extends StatelessWidget {
+  const _CompactTaskRow({
+    required this.task,
+    required this.nowLocal,
+    required this.onTap,
+  });
+
+  final Task task;
+  final DateTime nowLocal;
+  final VoidCallback onTap;
+
