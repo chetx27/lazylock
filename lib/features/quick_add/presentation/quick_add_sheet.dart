@@ -335,3 +335,43 @@ class _ParsedTokenChip extends StatelessWidget {
   }
 }
 
+class _FallbackTimePill extends StatelessWidget {
+  const _FallbackTimePill({
+    required this.label,
+    required this.emphasized,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool emphasized;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: emphasized ? AppColors.lime : AppColors.surfaceCardActive,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: emphasized ? AppColors.lime : AppColors.cardBorder,
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: AppTokens.minTouchTarget,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: AppTypography.bodySemiBold(
+              color: emphasized ? AppColors.onLime : AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
