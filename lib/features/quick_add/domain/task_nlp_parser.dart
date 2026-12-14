@@ -395,3 +395,36 @@ abstract final class TaskNlpParser {
     );
   }
 
+  static TaskKind _detectKind(String input) {
+    if (_leetcodeRegex.hasMatch(input)) {
+      return TaskKind.leetcode;
+    }
+    if (_gitRegex.hasMatch(input)) {
+      return TaskKind.gitProject;
+    }
+    return TaskKind.general;
+  }
+
+  static int? _parseAmountToMinutes(String numToken, String unitToken) {
+    final amount = double.tryParse(numToken);
+    if (amount == null || amount <= 0) return null;
+    final lowerUnit = unitToken.toLowerCase();
+    if (lowerUnit.startsWith('h')) {
+      return (amount * 60).round();
+    }
+    return amount.round();
+  }
+
+  static String _removeSpan(String source, int start, int end) {
+    final before = source.substring(0, start);
+    final after = source.substring(end);
+    return '$before $after';
+  }
+
+  static String _cleanRemainingTitle(
+    String input, {
+    required String fallback,
+  }) {
+    var cleaned = input.replaceAll(RegExp(r'\s+'), ' ').trim();
+    cleaned = cleaned.replaceAll(RegExp(r'^[,:\-\s]+|[,:\-\s]+$'), '').trim();
+
