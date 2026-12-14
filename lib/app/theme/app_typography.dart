@@ -47,3 +47,20 @@ abstract final class AppTypography {
         color: color,
       );
 
+  static TextStyle label({Color color = AppColors.textSecondary}) =>
+      GoogleFonts.inter(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        height: 1.2,
+        letterSpacing: 0.3,
+        color: color,
+      );
+
+  static TextStyle caption({Color color = AppColors.textSecondary}) =>
+      GoogleFonts.inter(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        height: 1.35,
+        color: color,
+      );
+
