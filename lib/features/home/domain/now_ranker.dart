@@ -103,3 +103,15 @@ abstract final class NowRanker {
       }
     }
 
+    laterToday.sort((a, b) => a.task.dueAtUtc.compareTo(b.task.dueAtUtc));
+    upcoming.sort((a, b) => a.task.dueAtUtc.compareTo(b.task.dueAtUtc));
+    overdue.sort((a, b) => a.task.dueAtUtc.compareTo(b.task.dueAtUtc));
+
+    return HomeTaskBuckets(
+      nowTask: nowTask,
+      laterToday: laterToday,
+      upcoming: upcoming,
+      overdue: overdue,
+    );
+  }
+
