@@ -81,3 +81,33 @@ class _ReactiveLockIconState extends State<ReactiveLockIcon>
                   (1.0 - _reactionController.value)
               : 0.0;
 
+          return Transform.translate(
+            offset: Offset(tremorDx, 0),
+            child: CustomPaint(
+              painter: _ReactiveLockPainter(
+                state: widget.state,
+                pulse: _pulseController.value,
+                reaction: _reactionController.value,
+                focusProgress: widget.focusProgress,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ReactiveLockPainter extends CustomPainter {
+  _ReactiveLockPainter({
+    required this.state,
+    required this.pulse,
+    required this.reaction,
+    required this.focusProgress,
+  });
+
+  final LockVisualState state;
+  final double pulse;
+  final double reaction;
+  final double focusProgress;
+
