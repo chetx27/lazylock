@@ -72,3 +72,46 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     });
   }
 
+  Future<void> _save({DateTime? overrideDueLocal}) async {
+    if (_isSaving) return;
+    if (_draft.cleanTitle.trim().isEmpty) return;
+
+    if (!_draft.hasExplicitTime && overrideDueLocal == null) {
+      unawaited(LazyHaptics.lockedResistance());
+      setState(() => _needsTimeHighlight = true);
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    await ref
+        .read(tasksControllerProvider.notifier)
+        .createTaskFromDraft(_draft, overrideDueLocal: overrideDueLocal);
+
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _pickCustomTime() async {
+    final nowLocal = ref.read(clockServiceProvider).nowLocal();
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: nowLocal,
+      firstDate: DateTime(nowLocal.year, nowLocal.month, nowLocal.day),
+      lastDate: nowLocal.add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: AppColors.lime,
+              onPrimary: AppColors.onLime,
+              surface: AppColors.surfaceCardActive,
+              onSurface: AppColors.textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (pickedDate == null || !mounted) return;
+
