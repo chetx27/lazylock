@@ -171,3 +171,29 @@ abstract final class NowRanker {
     );
   }
 
+  static bool _isStreakAtRisk({
+    required TaskKind kind,
+    required DateTime nowUtc,
+    required DateTime nowLocal,
+    required bool leetcodeCompletedToday,
+    required bool githubCompletedToday,
+  }) {
+    if (kind == TaskKind.leetcode && !leetcodeCompletedToday) {
+      final nextUtcMidnight = DateTime.utc(
+        nowUtc.year,
+        nowUtc.month,
+        nowUtc.day + 1,
+      );
+      return nextUtcMidnight.difference(nowUtc) <= const Duration(hours: 4);
+    }
+    if (kind == TaskKind.gitProject && !githubCompletedToday) {
+      final nextLocalMidnight = DateTime(
+        nowLocal.year,
+        nowLocal.month,
+        nowLocal.day + 1,
+      );
+      return nextLocalMidnight.difference(nowLocal) <= const Duration(hours: 4);
+    }
+    return false;
+  }
+}
