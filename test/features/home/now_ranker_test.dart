@@ -150,3 +150,52 @@ void main() {
       expect(buckets.nowTask?.isStreakAtRisk, isTrue);
     });
 
+    test('separates remaining tasks into overdue, laterToday, and upcoming', () {
+      final nowLocal = DateTime(2026, 12, 14, 10, 0);
+      final mostOverdue = _makeTask(
+        id: 'od1',
+        title: 'Oldest overdue',
+        dueLocal: nowLocal.subtract(const Duration(hours: 4)),
+      );
+      final slightlyOverdue = _makeTask(
+        id: 'od2',
+        title: 'Newer overdue',
+        dueLocal: nowLocal.subtract(const Duration(hours: 1)),
+      );
+      final laterToday1 = _makeTask(
+        id: 'today1',
+        title: 'Afternoon study',
+        dueLocal: nowLocal.add(const Duration(hours: 5)),
+      );
+      final laterToday2 = _makeTask(
+        id: 'today2',
+        title: 'Tonight study',
+        dueLocal: nowLocal.add(const Duration(hours: 10)),
+      );
+      final tomorrowTask = _makeTask(
+        id: 'tmrw',
+        title: 'Tomorrow lab',
+        dueLocal: DateTime(2026, 12, 15, 9, 0),
+      );
+
+      final buckets = NowRanker.rankAndBucket(
+        activeTasks: [
+          tomorrowTask,
+          laterToday2,
+          slightlyOverdue,
+          mostOverdue,
+          laterToday1,
+        ],
+        nowUtc: nowLocal.toUtc(),
+      );
+
+      expect(buckets.nowTask?.task.id, 'od1');
+      expect(buckets.overdue.map((e) => e.task.id), ['od2']);
+      expect(
+        buckets.laterToday.map((e) => e.task.id),
+        ['today1', 'today2'],
+      );
+      expect(buckets.upcoming.map((e) => e.task.id), ['tmrw']);
+    });
+  });
+}
