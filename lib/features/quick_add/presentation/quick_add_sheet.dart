@@ -39,3 +39,36 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   bool _needsTimeHighlight = false;
   bool _isSaving = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _draft = TaskNlpParser.parse(
+      '',
+      nowLocal: ref.read(clockServiceProvider).nowLocal(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String value) {
+    final nowLocal = ref.read(clockServiceProvider).nowLocal();
+    final parsed = TaskNlpParser.parse(value, nowLocal: nowLocal);
+
+    if (parsed.timeChipLabel != null &&
+        parsed.timeChipLabel != _lastTimeChipLabel) {
+      unawaited(LazyHaptics.chipLockedIn());
+    }
+    _lastTimeChipLabel = parsed.timeChipLabel;
+
+    setState(() {
+      _draft = parsed;
+      if (parsed.hasExplicitTime) {
+        _needsTimeHighlight = false;
+      }
+    });
+  }
+
