@@ -263,3 +263,36 @@ abstract final class TaskNlpParser {
     // 6. Explicit clock time ("midnight", "noon", "5pm", "5:30 pm", "17:00").
     ({int hour, int minute})? explicitTime;
 
+    final namedMatch = _namedTimeRegex.firstMatch(working);
+    if (namedMatch != null) {
+      final token = namedMatch.group(1)!.toLowerCase();
+      explicitTime = token == 'midnight'
+          ? (hour: 23, minute: 59)
+          : (hour: 12, minute: 0);
+      working = _removeSpan(working, namedMatch.start, namedMatch.end);
+    } else {
+      final m12 = _time12hRegex.firstMatch(working);
+      if (m12 != null) {
+        final rawHour = int.parse(m12.group(1)!);
+        final minute = m12.group(2) != null ? int.parse(m12.group(2)!) : 0;
+        final period = m12.group(3)!.toLowerCase();
+        var hour24 = rawHour % 12;
+        if (period == 'pm') hour24 += 12;
+        explicitTime = (hour: hour24, minute: minute);
+        working = _removeSpan(working, m12.start, m12.end);
+      } else {
+        final m24 = _time24hRegex.firstMatch(working);
+        if (m24 != null) {
+          final hour = int.parse(m24.group(1)!);
+          final minute = int.parse(m24.group(2)!);
+          explicitTime = (hour: hour, minute: minute);
+          working = _removeSpan(working, m24.start, m24.end);
+        }
+      }
+    }
+
+    // 7. Resolve final dueAtLocal.
+    DateTime? dueAtLocal;
+    var rolledToTomorrow = false;
+    String? timeChipLabel;
+
