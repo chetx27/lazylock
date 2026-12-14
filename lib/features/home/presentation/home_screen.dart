@@ -26,3 +26,83 @@ class HomeScreen extends ConsumerWidget {
     final lockState = ref.watch(lockVisualStateProvider);
     final nowLocal = ref.watch(clockServiceProvider).nowLocal();
 
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            RefreshIndicator(
+              color: AppColors.lime,
+              backgroundColor: AppColors.surfaceCardActive,
+              onRefresh: () async {
+                ref.invalidate(clockTickProvider);
+                await Future<void>.delayed(const Duration(milliseconds: 200));
+              },
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTokens.space20,
+                        AppTokens.space12,
+                        AppTokens.space20,
+                        AppTokens.space20,
+                      ),
+                      child: _TopBar(lockState: lockState),
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space20,
+                    ),
+                    sliver: bucketsAsync.when(
+                      loading: () => const SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.lime,
+                          ),
+                        ),
+                      ),
+                      error: (err, _) => SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: Text(
+                            'Local storage hiccup: $err',
+                            style: AppTypography.body(
+                              color: AppColors.deepFried,
+                            ),
+                          ),
+                        ),
+                      ),
+                      data: (buckets) => _buildBody(
+                        context: context,
+                        ref: ref,
+                        buckets: buckets,
+                        nowLocal: nowLocal,
+                        lockState: lockState,
+                      ),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: 112),
+                  ),
+                ],
+              ),
+            ),
+            // Persistent Bottom Quick-Add Capsule
+            Positioned(
+              left: AppTokens.space20,
+              right: AppTokens.space20,
+              bottom: AppTokens.space16,
+              child: _BottomQuickAddBar(
+                onTap: () => QuickAddSheet.show(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
