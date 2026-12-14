@@ -363,3 +363,53 @@ class _BottomQuickAddBar extends StatelessWidget {
 
   final VoidCallback onTap;
 
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surfaceCardActive,
+      shape: const StadiumBorder(
+        side: BorderSide(color: AppColors.limeBorderActive, width: 1.2),
+      ),
+      elevation: 8,
+      shadowColor: AppColors.lime.withValues(alpha: 0.14),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: AppTokens.space20),
+          child: Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: const BoxDecoration(
+                  color: AppColors.lime,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.add_rounded,
+                  size: 18,
+                  color: AppColors.onLime,
+                ),
+              ),
+              const SizedBox(width: AppTokens.space12),
+              Text(
+                'Drop a task...',
+                style: AppTypography.body(color: AppColors.textSecondary),
+              ),
+              const Spacer(),
+              Text(
+                '< 5s',
+                style: AppTypography.mono(
+                  fontSize: 11,
+                  color: AppColors.textTertiary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
