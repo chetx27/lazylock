@@ -80,3 +80,32 @@ void main() {
       final dMid = TaskNlpParser.parse('lab upload midnight', nowLocal: now);
       final dNoon = TaskNlpParser.parse('email prof noon', nowLocal: now);
 
+      expect(dMid.cleanTitle, 'lab upload');
+      expect(dMid.dueAtLocal, DateTime(2026, 12, 14, 23, 59));
+
+      expect(dNoon.cleanTitle, 'email prof');
+      expect(dNoon.dueAtLocal, DateTime(2026, 12, 14, 12, 0));
+    });
+
+    test('parses 24-hour time like 17:00', () {
+      final now = DateTime(2026, 12, 14, 11, 0);
+      final draft = TaskNlpParser.parse('compiler lab 17:00', nowLocal: now);
+
+      expect(draft.cleanTitle, 'compiler lab');
+      expect(draft.dueAtLocal, DateTime(2026, 12, 14, 17, 0));
+    });
+
+    test('rolls weekday forward when Friday 5pm is typed on Friday 6pm', () {
+      // Dec 18, 2026 is a Friday.
+      final friday6pm = DateTime(2026, 12, 18, 18, 0);
+      final draft = TaskNlpParser.parse('DBMS record fri 5pm', nowLocal: friday6pm);
+
+      expect(draft.cleanTitle, 'DBMS record');
+      expect(draft.dueAtLocal, DateTime(2026, 12, 25, 17, 0));
+    });
+
+    test('keeps weekday on same day when target time has not passed yet', () {
+      // Dec 18, 2026 is a Friday.
+      final friday2pm = DateTime(2026, 12, 18, 14, 0);
+      final draft = TaskNlpParser.parse('DBMS record fri 5pm', nowLocal: friday2pm);
+
