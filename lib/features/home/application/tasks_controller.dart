@@ -21,3 +21,25 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
+final activeTasksStreamProvider = StreamProvider<List<Task>>((ref) {
+  return ref.watch(appDatabaseProvider).watchActiveTasks();
+});
+
+final clockTickProvider = StreamProvider<DateTime>((ref) {
+  final clock = ref.watch(clockServiceProvider);
+  return Stream<DateTime>.periodic(
+    const Duration(seconds: 30),
+    (_) => clock.nowUtc(),
+  );
+});
+
+final promotedTaskIdProvider = StateProvider<String?>((ref) => null);
+
+final homeBucketsProvider = Provider<AsyncValue<HomeTaskBuckets>>((ref) {
+  final tasksAsync = ref.watch(activeTasksStreamProvider);
+  // Subscribe to periodic ticks so countdown pills & overdue buckets stay live.
+  final tickUtc =
+      ref.watch(clockTickProvider).valueOrNull ??
+      ref.read(clockServiceProvider).nowUtc();
+  final promotedId = ref.watch(promotedTaskIdProvider);
+
