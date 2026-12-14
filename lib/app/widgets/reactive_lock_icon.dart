@@ -137,3 +137,25 @@ class _ReactiveLockPainter extends CustomPainter {
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, size.width * 0.18);
     canvas.drawCircle(center, size.width * 0.34, glowPaint);
 
+    // Focus progress ring if active.
+    if (state == LockVisualState.focusActive) {
+      final trackPaint = Paint()
+        ..color = AppColors.cardBorder
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.width * 0.075;
+      canvas.drawCircle(center, size.width * 0.45, trackPaint);
+
+      final arcPaint = Paint()
+        ..color = AppColors.lime
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = size.width * 0.085;
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: size.width * 0.45),
+        -math.pi / 2,
+        2 * math.pi * focusProgress.clamp(0.0, 1.0),
+        false,
+        arcPaint,
+      );
+    }
+
