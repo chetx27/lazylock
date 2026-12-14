@@ -109,3 +109,26 @@ void main() {
       final friday2pm = DateTime(2026, 12, 18, 14, 0);
       final draft = TaskNlpParser.parse('DBMS record fri 5pm', nowLocal: friday2pm);
 
+      expect(draft.cleanTitle, 'DBMS record');
+      expect(draft.dueAtLocal, DateTime(2026, 12, 18, 17, 0));
+    });
+
+    test('parses "next tue 10:30am" to upcoming Tuesday', () {
+      // Dec 14, 2026 is a Monday.
+      final monday = DateTime(2026, 12, 14, 9, 0);
+      final draft = TaskNlpParser.parse(
+        'DSA quiz next tue 10:30am',
+        nowLocal: monday,
+      );
+
+      expect(draft.cleanTitle, 'DSA quiz');
+      expect(draft.kind, TaskKind.leetcode);
+      expect(draft.dueAtLocal, DateTime(2026, 12, 15, 10, 30));
+    });
+
+    test('parses recurrence rules: daily, weekdays, every mon', () {
+      final monday = DateTime(2026, 12, 14, 10, 0);
+      final dDaily = TaskNlpParser.parse('leetcode daily 9pm', nowLocal: monday);
+      final dWeekdays = TaskNlpParser.parse('commit code weekdays 8pm', nowLocal: monday);
+      final dEveryMon = TaskNlpParser.parse('weekly sync every mon 5pm', nowLocal: monday);
+
