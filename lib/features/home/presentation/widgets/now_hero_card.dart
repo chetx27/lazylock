@@ -219,3 +219,35 @@ class _SnoozePips extends StatelessWidget {
       children: [
         for (var i = 0; i < 3; i++) ...[
           Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: i < filledCount
+                  ? (filledCount >= 2
+                      ? AppColors.sweating
+                      : AppColors.textPrimary)
+                  : Colors.transparent,
+              border: Border.all(
+                color: i < filledCount
+                    ? (filledCount >= 2
+                        ? AppColors.sweating
+                        : AppColors.textPrimary)
+                    : AppColors.textTertiary,
+                width: 1.4,
+              ),
+            ),
+          ),
+          if (i < 2) const SizedBox(width: 5),
+        ],
+        const SizedBox(width: 8),
+        Text(
+          snoozeCount == 0
+              ? 'Fresh'
+              : 'Snoozed $snoozeCount/3',
+          style: AppTypography.caption(color: AppColors.textSecondary),
+        ),
+      ],
+    );
+  }
+}
