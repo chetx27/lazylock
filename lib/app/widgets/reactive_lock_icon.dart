@@ -196,3 +196,25 @@ class _ReactiveLockPainter extends CustomPainter {
         clockwise: true,
       );
 
+    if (state == LockVisualState.focusActive ||
+        state == LockVisualState.snoozeLocked ||
+        state == LockVisualState.snoozeTremor) {
+      shacklePath.lineTo(
+        center.dx + shackleRadius,
+        bodyRect.top + size.height * 0.03,
+      );
+    } else {
+      // Slightly open right leg in chill/done states.
+      shacklePath.lineTo(
+        center.dx + shackleRadius,
+        shackleCenterY + size.height * 0.04,
+      );
+    }
+
+    final shacklePaint = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.09
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(shacklePath, shacklePaint);
+
