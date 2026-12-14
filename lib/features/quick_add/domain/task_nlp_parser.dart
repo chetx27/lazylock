@@ -174,3 +174,57 @@ abstract final class TaskNlpParser {
       }
     }
 
+    // 3. Duration hint ("30m", "1.5h", "2 hrs").
+    var estimatedMinutes = defaultEstimatedMinutes;
+    var hasExplicitDuration = false;
+    final durationMatch = _durationRegex.firstMatch(working);
+    if (durationMatch != null) {
+      final mins = _parseAmountToMinutes(
+        durationMatch.group(1)!,
+        durationMatch.group(2)!,
+      );
+      if (mins != null) {
+        estimatedMinutes = mins.clamp(5, 720);
+        hasExplicitDuration = true;
+        working = _removeSpan(working, durationMatch.start, durationMatch.end);
+      }
+    }
+
+    // 4. Recurrence rules ("daily", "weekdays", "every mon").
+    String? recurrenceRule;
+    String? recurrenceLabel;
+    int? recurringWeekday;
+
+    final everyWeekdayMatch = _everyWeekdayRegex.firstMatch(working);
+    if (everyWeekdayMatch != null) {
+      final weekdayNum = _weekdayFromToken(everyWeekdayMatch.group(1)!);
+      final shortKey = _weekdayShortKey(weekdayNum);
+      final displayDay = _weekdayDisplay(weekdayNum);
+      recurrenceRule = 'weekly:$shortKey';
+      recurrenceLabel = 'Every $displayDay';
+      recurringWeekday = weekdayNum;
+      working = _removeSpan(
+        working,
+        everyWeekdayMatch.start,
+        everyWeekdayMatch.end,
+      );
+    } else {
+      final dailyMatch = _dailyRegex.firstMatch(working);
+      if (dailyMatch != null) {
+        recurrenceRule = 'daily';
+        recurrenceLabel = 'Daily';
+        working = _removeSpan(working, dailyMatch.start, dailyMatch.end);
+      } else {
+        final weekdaysMatch = _weekdaysRegex.firstMatch(working);
+        if (weekdaysMatch != null) {
+          recurrenceRule = 'weekdays';
+          recurrenceLabel = 'Weekdays';
+          working = _removeSpan(
+            working,
+            weekdaysMatch.start,
+            weekdaysMatch.end,
+          );
+        }
+      }
+    }
+
