@@ -74,3 +74,22 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Soft-deletes a task so Undo can cleanly restore it.
+  Future<void> softDeleteTask(String id) async {
+    await (update(tasks)..where((t) => t.id.equals(id))).write(
+      const TasksCompanion(
+        status: Value(TaskStatus.deleted),
+      ),
+    );
+  }
+
+  /// Restores a previously completed or soft-deleted task back to active.
+  Future<void> restoreTask(String id) async {
+    await (update(tasks)..where((t) => t.id.equals(id))).write(
+      const TasksCompanion(
+        status: Value(TaskStatus.active),
+        completedAtUtc: Value(null),
+      ),
+    );
+  }
+
