@@ -316,3 +316,50 @@ class _EmptyHomeView extends StatelessWidget {
   final LockVisualState lockState;
   final VoidCallback onQuickAdd;
 
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppTokens.space32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ReactiveLockIcon(state: lockState, size: 64),
+            const SizedBox(height: AppTokens.space20),
+            Text(
+              CopyBank.emptyHomeHeaders.first,
+              textAlign: TextAlign.center,
+              style: AppTypography.headline(),
+            ),
+            const SizedBox(height: AppTokens.space8),
+            Text(
+              CopyBank.emptyHomeHeaders.last,
+              textAlign: TextAlign.center,
+              style: AppTypography.caption(),
+            ),
+            const SizedBox(height: AppTokens.space24),
+            OutlinedButton(
+              onPressed: onQuickAdd,
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: AppColors.limeBorderActive),
+                backgroundColor: AppColors.limeSubtle,
+                minimumSize: const Size(160, AppTokens.minTouchTarget),
+                shape: const StadiumBorder(),
+              ),
+              child: Text(
+                '+ Drop a task',
+                style: AppTypography.bodySemiBold(color: AppColors.lime),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomQuickAddBar extends StatelessWidget {
+  const _BottomQuickAddBar({required this.onTap});
+
+  final VoidCallback onTap;
+
