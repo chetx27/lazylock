@@ -61,3 +61,33 @@ abstract final class TaskNlpParser {
     caseSensitive: false,
   );
 
+  static final RegExp _everyWeekdayRegex = RegExp(
+    r'\bevery\s+(monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _tonightRegex = RegExp(
+    r'(?:\b(?:for|by|at|on|before|due)\s+)?\btonight\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _todayRegex = RegExp(
+    r'(?:\b(?:for|by|at|on|before|due)\s+)?\btoday\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _tomorrowRegex = RegExp(
+    r'(?:\b(?:for|by|at|on|before|due)\s+)?\b(tomorrow|tmrw|tmw)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _weekdayRegex = RegExp(
+    r'(?:\b(?:on|by|before|due)\s+)?(?:\bnext\s+)?\b(monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _namedTimeRegex = RegExp(
+    r'(?:\b(?:at|by|before|until)\s+)?\b(midnight|noon)\b',
+    caseSensitive: false,
+  );
+
