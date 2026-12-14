@@ -155,3 +155,22 @@ abstract final class TaskNlpParser {
       );
     }
 
+    // 1. Invisible category detection (non-destructive).
+    final kind = _detectKind(trimmedRaw);
+
+    var working = trimmedRaw;
+
+    // 2. Relative offset ("in 2h", "in 45m").
+    Duration? relativeOffset;
+    final relativeMatch = _relativeRegex.firstMatch(working);
+    if (relativeMatch != null) {
+      final mins = _parseAmountToMinutes(
+        relativeMatch.group(1)!,
+        relativeMatch.group(2)!,
+      );
+      if (mins != null) {
+        relativeOffset = Duration(minutes: mins);
+        working = _removeSpan(working, relativeMatch.start, relativeMatch.end);
+      }
+    }
+
