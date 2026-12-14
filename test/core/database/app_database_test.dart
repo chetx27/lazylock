@@ -53,3 +53,24 @@ void main() {
       ),
     );
 
+    final nextDue = initialDue.add(const Duration(minutes: 30));
+    await db.snoozeTask(
+      logId: 'log1',
+      taskId: 't2',
+      previousDueAtUtc: initialDue,
+      newDueAtUtc: nextDue,
+      nextSnoozeCount: 1,
+      isLocked: false,
+      loggedAtUtc: now,
+    );
+
+    final task = await db.getTaskById('t2');
+    expect(task, isNotNull);
+    expect(task!.snoozeCount, 1);
+    expect(task.dueAtUtc.toUtc(), nextDue);
+
+    final logs = await db.select(db.snoozeLogs).get();
+    expect(logs.length, 1);
+    expect(logs.first.taskId, 't2');
+  });
+}
