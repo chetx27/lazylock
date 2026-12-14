@@ -81,3 +81,21 @@ final tasksControllerProvider =
 class TasksController extends Notifier<void> {
   static const Uuid _uuid = Uuid();
 
+  @override
+  void build() {}
+
+  AppDatabase get _db => ref.read(appDatabaseProvider);
+  ClockService get _clock => ref.read(clockServiceProvider);
+
+  Future<String> createTaskFromDraft(
+    ParsedTaskDraft draft, {
+    DateTime? overrideDueLocal,
+  }) async {
+    final nowLocal = _clock.nowLocal();
+    final nowUtc = nowLocal.toUtc();
+    final dueLocal =
+        overrideDueLocal ??
+        draft.dueAtLocal ??
+        TaskNlpParser.computeTonightTarget(nowLocal);
+    final id = _uuid.v4();
+
