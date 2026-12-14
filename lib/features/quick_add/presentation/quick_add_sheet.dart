@@ -309,3 +309,6 @@ class _ParsedTokenChip extends StatelessWidget {
     required this.highlighted,
   });
 
+  final String label;
+  final bool highlighted;
+
