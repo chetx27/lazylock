@@ -33,3 +33,41 @@ class _OverdueDrawerState extends State<OverdueDrawer> {
   Widget build(BuildContext context) {
     if (widget.items.isEmpty) return const SizedBox.shrink();
 
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        children: [
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+            child: Container(
+              constraints: const BoxConstraints(
+                minHeight: AppTokens.minTouchTarget + 4,
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space16,
+                vertical: AppTokens.space12,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: AppColors.cooked,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.space12),
+                  Expanded(
+                    child: Text(
+                      'Overdue (${widget.items.length})',
+                      style: AppTypography.bodySemiBold(),
+                    ),
+                  ),
+                  Icon(
+                    _expanded
