@@ -106,3 +106,20 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
+  Widget _buildBody({
+    required BuildContext context,
+    required WidgetRef ref,
+    required HomeTaskBuckets buckets,
+    required DateTime nowLocal,
+    required LockVisualState lockState,
+  }) {
+    if (buckets.isEmpty) {
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: _EmptyHomeView(
+          lockState: lockState,
+          onQuickAdd: () => QuickAddSheet.show(context),
+        ),
+      );
+    }
+
