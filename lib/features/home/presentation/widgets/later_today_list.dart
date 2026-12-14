@@ -191,3 +191,28 @@ class _CompactTaskRow extends StatelessWidget {
   }
 }
 
+class _SheetActionTile extends StatelessWidget {
+  const _SheetActionTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.accent,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = accent ?? AppColors.textPrimary;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      minTileHeight: AppTokens.minTouchTarget,
+      leading: Icon(icon, color: color),
+      title: Text(label, style: AppTypography.bodySemiBold(color: color)),
+      onTap: onTap,
+    );
+  }
+}
