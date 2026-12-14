@@ -71,3 +71,39 @@ class _OverdueDrawerState extends State<OverdueDrawer> {
                   ),
                   Icon(
                     _expanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedCrossFade(
+            firstChild: const SizedBox.shrink(),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTokens.space16,
+                0,
+                AppTokens.space16,
+                AppTokens.space16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Divider(color: AppColors.cardBorder, height: 1),
+                  const SizedBox(height: AppTokens.space12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onPushAllToTonight,
+                      icon: const Icon(
+                        Icons.nights_stay_outlined,
+                        size: 16,
+                        color: AppColors.lime,
+                      ),
+                      label: Text(
+                        'Push all to tonight',
+                        style: AppTypography.label(color: AppColors.lime),
+                      ),
+                      style: OutlinedButton.styleFrom(
