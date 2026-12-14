@@ -140,3 +140,54 @@ class _CompactTaskRow extends StatelessWidget {
   final DateTime nowLocal;
   final VoidCallback onTap;
 
+  @override
+  Widget build(BuildContext context) {
+    final dueLocal = task.dueAtUtc.toLocal();
+    final timeStr = DateFormatters.isSameCalendarDay(dueLocal, nowLocal)
+        ? DateFormatters.formatTime12h(dueLocal)
+        : DateFormatters.formatDayAndTime(dueLocal, nowLocal);
+
+    return Material(
+      color: AppColors.surfaceCard,
+      borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: AppTokens.minTouchTarget + 8,
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space16,
+            vertical: AppTokens.space12,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  task.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.body(),
+                ),
+              ),
+              const SizedBox(width: AppTokens.space12),
+              Text(
+                timeStr,
+                style: AppTypography.mono(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
