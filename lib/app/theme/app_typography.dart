@@ -13,3 +13,21 @@ abstract final class AppTypography {
         color: color,
       );
 
+  static TextStyle headline({Color color = AppColors.textPrimary}) =>
+      GoogleFonts.spaceGrotesk(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        height: 1.2,
+        letterSpacing: -0.66, // -0.03em
+        color: color,
+      );
+
+  static TextStyle title({Color color = AppColors.textPrimary}) =>
+      GoogleFonts.spaceGrotesk(
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+        height: 1.25,
+        letterSpacing: -0.34,
+        color: color,
+      );
+
