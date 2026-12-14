@@ -155,3 +155,151 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     final hasText = _draft.cleanTitle.isNotEmpty;
     final nowLocal = ref.read(clockServiceProvider).nowLocal();
 
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppTokens.space20,
+        AppTokens.space12,
+        AppTokens.space20,
+        bottomInset + AppTokens.space20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.cardBorder,
+                borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppTokens.space16),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  autofocus: true,
+                  style: AppTypography.headline(),
+                  cursorColor: AppColors.lime,
+                  textInputAction: TextInputAction.done,
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: _onChanged,
+                  onSubmitted: (_) => _save(),
+                  decoration: InputDecoration(
+                    hintText: CopyBank.quickAddPlaceholder,
+                    hintStyle: AppTypography.headline(
+                      color: AppColors.textTertiary,
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppTokens.space12),
+              if (hasText && _draft.hasExplicitTime)
+                FilledButton(
+                  onPressed: _isSaving ? null : () => _save(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.lime,
+                    foregroundColor: AppColors.onLime,
+                    minimumSize: const Size(56, AppTokens.minTouchTarget),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space16,
+                    ),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    'ADD',
+                    style: AppTypography.label(color: AppColors.onLime),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space12),
+          // Live Inline Parsing Preview Chips
+          if (hasText)
+            Wrap(
+              spacing: AppTokens.space8,
+              runSpacing: AppTokens.space8,
+              children: [
+                if (_draft.hasExplicitTime && _draft.timeChipLabel != null)
+                  _ParsedTokenChip(
+                    label: _draft.rolledToTomorrow
+                        ? 'Due: ${_draft.timeChipLabel} (Tomorrow)'
+                        : 'Due: ${_draft.timeChipLabel}',
+                    highlighted: true,
+                  ),
+                if (_draft.recurrenceLabel != null)
+                  _ParsedTokenChip(
+                    label: 'Repeat: ${_draft.recurrenceLabel}',
+                    highlighted: true,
+                  ),
+                _ParsedTokenChip(
+                  label: 'Est: ${_draft.estimatedMinutes}m',
+                  highlighted: _draft.hasExplicitDuration,
+                ),
+                if (_draft.kind == TaskKind.leetcode)
+                  const _ParsedTokenChip(
+                    label: 'Type: LeetCode',
+                    highlighted: true,
+                  )
+                else if (_draft.kind == TaskKind.gitProject)
+                  const _ParsedTokenChip(
+                    label: 'Type: Git',
+                    highlighted: true,
+                  ),
+              ],
+            ),
+          // No-Time-Found 1-tap Fallback Row
+          if (hasText && !_draft.hasExplicitTime) ...[
+            const SizedBox(height: AppTokens.space12),
+            Text(
+              _needsTimeHighlight
+                  ? 'Pick when to hit this:'
+                  : 'No time spotted — lock it in:',
+              style: AppTypography.caption(
+                color: _needsTimeHighlight
+                    ? AppColors.lime
+                    : AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppTokens.space8),
+            Wrap(
+              spacing: AppTokens.space8,
+              runSpacing: AppTokens.space8,
+              children: [
+                _FallbackTimePill(
+                  label: 'Tonight',
+                  emphasized: _needsTimeHighlight,
+                  onTap: () => _save(
+                    overrideDueLocal:
+                        TaskNlpParser.computeTonightTarget(nowLocal),
+                  ),
+                ),
+                _FallbackTimePill(
+                  label: 'Tomorrow',
+                  emphasized: _needsTimeHighlight,
+                  onTap: () => _save(
+                    overrideDueLocal:
+                        TaskNlpParser.computeTomorrowTarget(nowLocal),
+                  ),
+                ),
+                _FallbackTimePill(
+                  label: 'Pick time',
+                  emphasized: false,
+                  onTap: _pickCustomTime,
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
