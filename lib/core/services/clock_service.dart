@@ -11,3 +11,13 @@ class SystemClockService implements ClockService {
   @override
   DateTime nowLocal() => DateTime.now();
 
+  @override
+  DateTime nowUtc() => DateTime.now().toUtc();
+}
+
+/// Fixed clock for unit and widget testing.
+class FixedClockService implements ClockService {
+  FixedClockService(DateTime fixedLocal) : _fixedLocal = fixedLocal;
+
+  DateTime _fixedLocal;
+
