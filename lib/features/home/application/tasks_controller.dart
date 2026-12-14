@@ -150,3 +150,20 @@ class TasksController extends Notifier<void> {
     final nextDueUtc = baseUtc.add(offset);
     final nextCount = task.snoozeCount + 1;
 
+    await _db.snoozeTask(
+      logId: _uuid.v4(),
+      taskId: task.id,
+      previousDueAtUtc: task.dueAtUtc,
+      newDueAtUtc: nextDueUtc,
+      nextSnoozeCount: nextCount,
+      isLocked: false, // Phase 3 enables the 3/3 lock state machine.
+      loggedAtUtc: nowUtc,
+    );
+
+    ref
+        .read(lockVisualStateProvider.notifier)
+        .triggerPulse(LockVisualState.snoozeTremor);
+    unawaited(LazyHaptics.chipLockedIn());
+    return nextCount;
+  }
+
