@@ -39,3 +39,170 @@ class NowHeroCard extends StatelessWidget {
         ? AppColors.cooked.withValues(alpha: 0.4)
         : AppColors.cardBorder;
 
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppTokens.space24),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCardActive,
+        borderRadius: BorderRadius.circular(AppTokens.radiusHero),
+        border: Border.all(
+          color: AppColors.cardBorder,
+          width: 1.2,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top status badges
+          Wrap(
+            spacing: AppTokens.space8,
+            runSpacing: AppTokens.space8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.lime,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                ),
+                child: Text(
+                  'NOW',
+                  style: AppTypography.label(color: AppColors.onLime),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                decoration: BoxDecoration(
+                  color: duePillColor,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                  border: Border.all(color: dueBorderColor),
+                ),
+                child: Text(
+                  dueLabel,
+                  style: AppTypography.mono(
+                    fontSize: 12,
+                    color: dueTextColor,
+                  ),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCard,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: Text(
+                  estLabel,
+                  style: AppTypography.mono(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              if (task.kind != TaskKind.general)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.limeSubtle,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                  ),
+                  child: Text(
+                    task.kind == TaskKind.leetcode ? 'LC' : 'GIT',
+                    style: AppTypography.mono(
+                      fontSize: 11,
+                      color: AppColors.lime,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space20),
+          // Hero task title
+          Text(
+            task.title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.displayHero(),
+          ),
+          const SizedBox(height: AppTokens.space16),
+          // Snooze pips + optional recurrence indicator
+          Row(
+            children: [
+              _SnoozePips(snoozeCount: task.snoozeCount),
+              if (task.recurrenceRule != null) ...[
+                const SizedBox(width: AppTokens.space12),
+                Text(
+                  '↻ ${task.recurrenceRule}',
+                  style: AppTypography.caption(color: AppColors.textTertiary),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppTokens.space24),
+          // Primary action bar
+          Row(
+            children: [
+              Expanded(
+                flex: 5,
+                child: FilledButton(
+                  onPressed: onStart,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.lime,
+                    foregroundColor: AppColors.onLime,
+                    minimumSize: const Size.fromHeight(52),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    'START',
+                    style: AppTypography.bodySemiBold(color: AppColors.onLime),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppTokens.space8),
+              Expanded(
+                flex: 4,
+                child: OutlinedButton(
+                  onPressed: onDone,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.textPrimary,
+                    side: const BorderSide(color: AppColors.cardBorder),
+                    backgroundColor: AppColors.surfaceCard,
+                    minimumSize: const Size.fromHeight(52),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    'DONE',
+                    style: AppTypography.bodySemiBold(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppTokens.space8),
+              Expanded(
+                flex: 4,
+                child: TextButton(
+                  onPressed: onSnooze,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.textSecondary,
+                    backgroundColor: AppColors.surfaceCard,
+                    minimumSize: const Size.fromHeight(52),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    'SNOOZE',
+                    style: AppTypography.label(color: AppColors.textSecondary),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
