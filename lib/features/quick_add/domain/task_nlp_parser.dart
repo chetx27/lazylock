@@ -228,3 +228,21 @@ abstract final class TaskNlpParser {
       }
     }
 
+    // 5. Date anchors ("tonight", "tomorrow", "today", weekday).
+    var isTonight = false;
+    var isToday = false;
+    var isTomorrow = false;
+    int? targetWeekday = recurringWeekday;
+
+    final tonightMatch = _tonightRegex.firstMatch(working);
+    if (tonightMatch != null) {
+      isTonight = true;
+      working = _removeSpan(working, tonightMatch.start, tonightMatch.end);
+    }
+
+    final tomorrowMatch = _tomorrowRegex.firstMatch(working);
+    if (tomorrowMatch != null && !isTonight) {
+      isTomorrow = true;
+      working = _removeSpan(working, tomorrowMatch.start, tomorrowMatch.end);
+    }
+
