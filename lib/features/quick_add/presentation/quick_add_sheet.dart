@@ -115,3 +115,37 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     );
     if (pickedDate == null || !mounted) return;
 
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(
+        nowLocal.add(const Duration(hours: 1)),
+      ),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: AppColors.lime,
+              onPrimary: AppColors.onLime,
+              surface: AppColors.surfaceCardActive,
+              onSurface: AppColors.textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (pickedTime == null || !mounted) return;
+
+    var combined = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      pickedTime.hour,
+      pickedTime.minute,
+    );
+    if (!combined.isAfter(nowLocal)) {
+      combined = nowLocal.add(const Duration(minutes: 15));
+    }
+    await _save(overrideDueLocal: combined);
+  }
+
