@@ -377,3 +377,6 @@ abstract final class TaskNlpParser {
       timeChipLabel = DateFormatters.formatDayAndTime(dueAtLocal, nowLocal);
     }
 
+    // 8. Clean up dangling prepositions/punctuation from title.
+    final cleanTitle = _cleanRemainingTitle(working, fallback: trimmedRaw);
+
