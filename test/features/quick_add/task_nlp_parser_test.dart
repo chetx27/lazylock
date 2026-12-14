@@ -23,3 +23,31 @@ void main() {
       expect(draft.dueAtLocal, DateTime(2026, 12, 14, 22, 30));
     });
 
+    test('caps late-night "tonight" at 23:30 when now is 22:50', () {
+      final now = DateTime(2026, 12, 14, 22, 50);
+      final draft = TaskNlpParser.parse('dbms tonight', nowLocal: now);
+
+      expect(draft.cleanTitle, 'dbms');
+      expect(draft.dueAtLocal, DateTime(2026, 12, 14, 23, 30));
+    });
+
+    test('keeps very late "tonight" at 23:45 in the future (now + 30m)', () {
+      final now = DateTime(2026, 12, 14, 23, 45);
+      final draft = TaskNlpParser.parse('submit lab tonight', nowLocal: now);
+
+      expect(draft.cleanTitle, 'submit lab');
+      expect(draft.dueAtLocal, DateTime(2026, 12, 15, 0, 15));
+    });
+
+    test('parses "tomorrow" and "tmrw" with default 9:00 AM and explicit time', () {
+      final now = DateTime(2026, 12, 14, 14, 0);
+      final d1 = TaskNlpParser.parse('OS assignment tmrw', nowLocal: now);
+      final d2 = TaskNlpParser.parse('OS assignment tomorrow 6:30pm', nowLocal: now);
+
+      expect(d1.cleanTitle, 'OS assignment');
+      expect(d1.dueAtLocal, DateTime(2026, 12, 15, 9, 0));
+
+      expect(d2.cleanTitle, 'OS assignment');
+      expect(d2.dueAtLocal, DateTime(2026, 12, 15, 18, 30));
+    });
+
