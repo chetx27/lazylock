@@ -17,3 +17,18 @@ abstract final class AppTokens {
   static const double space24 = 24.0;
   static const double space32 = 32.0;
 
+  static const double minTouchTarget = 48.0;
+}
+
+abstract final class AppTheme {
+  static ThemeData dark() {
+    const colorScheme = ColorScheme.dark(
+      surface: AppColors.canvas,
+      primary: AppColors.lime,
+      onPrimary: AppColors.onLime,
+      secondary: AppColors.surfaceCardActive,
+      onSecondary: AppColors.textPrimary,
+      error: AppColors.deepFried,
+      onError: AppColors.textPrimary,
+    );
+
