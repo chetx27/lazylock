@@ -54,3 +54,23 @@ class AppDatabase extends _$AppDatabase {
         .watch();
   }
 
+  /// Inserts a newly created active task.
+  Future<void> insertTask(TasksCompanion companion) async {
+    await into(tasks).insert(companion);
+  }
+
+  /// Fetches a single task by id.
+  Future<Task?> getTaskById(String id) {
+    return (select(tasks)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  /// Marks a task completed and stamps completion time.
+  Future<void> markTaskCompleted(String id, DateTime completedAtUtc) async {
+    await (update(tasks)..where((t) => t.id.equals(id))).write(
+      TasksCompanion(
+        status: const Value(TaskStatus.completed),
+        completedAtUtc: Value(completedAtUtc.toUtc()),
+      ),
+    );
+  }
+
