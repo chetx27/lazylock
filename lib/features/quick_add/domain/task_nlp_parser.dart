@@ -246,3 +246,20 @@ abstract final class TaskNlpParser {
       working = _removeSpan(working, tomorrowMatch.start, tomorrowMatch.end);
     }
 
+    final todayMatch = _todayRegex.firstMatch(working);
+    if (todayMatch != null && !isTonight && !isTomorrow) {
+      isToday = true;
+      working = _removeSpan(working, todayMatch.start, todayMatch.end);
+    }
+
+    if (!isTonight && !isTomorrow && !isToday) {
+      final weekdayMatch = _weekdayRegex.firstMatch(working);
+      if (weekdayMatch != null) {
+        targetWeekday = _weekdayFromToken(weekdayMatch.group(1)!);
+        working = _removeSpan(working, weekdayMatch.start, weekdayMatch.end);
+      }
+    }
+
+    // 6. Explicit clock time ("midnight", "noon", "5pm", "5:30 pm", "17:00").
+    ({int hour, int minute})? explicitTime;
+
