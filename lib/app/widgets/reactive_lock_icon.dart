@@ -25,3 +25,26 @@ class ReactiveLockIcon extends StatefulWidget {
   final double size;
   final double focusProgress;
 
+  @override
+  State<ReactiveLockIcon> createState() => _ReactiveLockIconState();
+}
+
+class _ReactiveLockIconState extends State<ReactiveLockIcon>
+    with TickerProviderStateMixin {
+  late final AnimationController _pulseController;
+  late final AnimationController _reactionController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    )..repeat(reverse: true);
+
+    _reactionController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 650),
+    );
+  }
+
