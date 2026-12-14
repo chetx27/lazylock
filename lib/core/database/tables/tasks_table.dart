@@ -36,3 +36,6 @@ class Tasks extends Table {
   DateTimeColumn get createdAtUtc => dateTime()();
   DateTimeColumn get completedAtUtc => dateTime().nullable()();
 
+  @override
+  Set<Column> get primaryKey => {id};
+}
