@@ -212,3 +212,36 @@ class HomeScreen extends ConsumerWidget {
       );
   }
 
+  Future<void> _deleteWithUndo(
+    BuildContext context,
+    WidgetRef ref,
+    Task task,
+  ) async {
+    final controller = ref.read(tasksControllerProvider.notifier);
+    await controller.deleteTask(task);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Text('Deleted: ${task.title}'),
+          action: SnackBarAction(
+            label: 'UNDO',
+            onPressed: () => controller.restoreTask(task.id),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _snoozeWithToast(
+    BuildContext context,
+    WidgetRef ref,
+    Task task,
+  ) async {
+    final nextCount =
+        await ref.read(tasksControllerProvider.notifier).snoozeTask(task);
+    if (!context.mounted) return;
+    _showToast(context, CopyBank.snoozeToast(nextCount));
+  }
+
