@@ -132,3 +132,31 @@ void main() {
       final dWeekdays = TaskNlpParser.parse('commit code weekdays 8pm', nowLocal: monday);
       final dEveryMon = TaskNlpParser.parse('weekly sync every mon 5pm', nowLocal: monday);
 
+      expect(dDaily.recurrenceRule, 'daily');
+      expect(dDaily.cleanTitle, 'leetcode');
+      expect(dDaily.dueAtLocal, DateTime(2026, 12, 14, 21, 0));
+
+      expect(dWeekdays.recurrenceRule, 'weekdays');
+      expect(dWeekdays.kind, TaskKind.gitProject);
+      expect(dWeekdays.cleanTitle, 'commit code');
+      expect(dWeekdays.dueAtLocal, DateTime(2026, 12, 14, 20, 0));
+
+      expect(dEveryMon.recurrenceRule, 'weekly:mon');
+      expect(dEveryMon.cleanTitle, 'weekly sync');
+      expect(dEveryMon.dueAtLocal, DateTime(2026, 12, 14, 17, 0));
+    });
+
+    test('extracts optional duration hints without breaking 12h clock times', () {
+      final now = DateTime(2026, 12, 14, 12, 0);
+      final d1 = TaskNlpParser.parse('graph DP 1.5h tonight', nowLocal: now);
+      final d2 = TaskNlpParser.parse('read paper for 45 mins 5pm', nowLocal: now);
+      final d3 = TaskNlpParser.parse('project refactor 2 hrs tmrw', nowLocal: now);
+
+      expect(d1.estimatedMinutes, 90);
+      expect(d1.hasExplicitDuration, isTrue);
+      expect(d1.cleanTitle, 'graph DP');
+
+      expect(d2.estimatedMinutes, 45);
+      expect(d2.cleanTitle, 'read paper');
+      expect(d2.dueAtLocal, DateTime(2026, 12, 14, 17, 0));
+
