@@ -312,3 +312,26 @@ class _ParsedTokenChip extends StatelessWidget {
   final String label;
   final bool highlighted;
 
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: highlighted ? AppColors.limeSubtle : AppColors.surfaceCardActive,
+        borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+        border: Border.all(
+          color: highlighted ? AppColors.limeBorderActive : AppColors.cardBorder,
+        ),
+      ),
+      child: Text(
+        label,
+        style: AppTypography.mono(
+          fontSize: 12,
+          color: highlighted ? AppColors.lime : AppColors.textSecondary,
+        ),
+      ),
+    );
+  }
+}
+
