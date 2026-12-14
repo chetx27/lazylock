@@ -21,3 +21,17 @@ class FixedClockService implements ClockService {
 
   DateTime _fixedLocal;
 
+  void setNow(DateTime newLocal) {
+    _fixedLocal = newLocal;
+  }
+
+  void advance(Duration duration) {
+    _fixedLocal = _fixedLocal.add(duration);
+  }
+
+  @override
+  DateTime nowLocal() => _fixedLocal;
+
+  @override
+  DateTime nowUtc() => _fixedLocal.toUtc();
+}
