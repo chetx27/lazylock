@@ -123,3 +123,70 @@ class HomeScreen extends ConsumerWidget {
       );
     }
 
+    final controller = ref.read(tasksControllerProvider.notifier);
+
+    return SliverList(
+      delegate: SliverChildListDelegate([
+        if (buckets.nowTask != null) ...[
+          NowHeroCard(
+            rankedTask: buckets.nowTask!,
+            nowLocal: nowLocal,
+            onStart: () {
+              unawaited(LazyHaptics.startFocus());
+              _showToast(
+                context,
+                CopyBank.focusRunning,
+              );
+            },
+            onDone: () => _completeWithUndo(
+              context,
+              ref,
+              buckets.nowTask!.task,
+            ),
+            onSnooze: () => _snoozeWithToast(
+              context,
+              ref,
+              buckets.nowTask!.task,
+            ),
+          ),
+          const SizedBox(height: AppTokens.space24),
+        ],
+        if (buckets.laterToday.isNotEmpty) ...[
+          LaterTodayList(
+            header: 'Later Today',
+            items: buckets.laterToday,
+            nowLocal: nowLocal,
+            onPromote: controller.promoteToNow,
+            onDone: (t) => _completeWithUndo(context, ref, t),
+            onDelete: (t) => _deleteWithUndo(context, ref, t),
+          ),
+          const SizedBox(height: AppTokens.space24),
+        ],
+        if (buckets.upcoming.isNotEmpty) ...[
+          LaterTodayList(
+            header: 'Upcoming',
+            items: buckets.upcoming,
+            nowLocal: nowLocal,
+            onPromote: controller.promoteToNow,
+            onDone: (t) => _completeWithUndo(context, ref, t),
+            onDelete: (t) => _deleteWithUndo(context, ref, t),
+          ),
+          const SizedBox(height: AppTokens.space24),
+        ],
+        if (buckets.overdue.isNotEmpty)
+          OverdueDrawer(
+            items: buckets.overdue,
+            nowLocal: nowLocal,
+            onPushAllToTonight: () => controller.pushAllOverdueToTonight(
+              buckets.overdue.map((e) => e.task).toList(),
+            ),
+            onDone: (t) => _completeWithUndo(context, ref, t),
+            onPushSingleToTonight: (t) => controller.rescheduleTask(
+              t,
+              TaskNlpParser.computeTonightTarget(nowLocal),
+            ),
+          ),
+      ]),
+    );
+  }
+
