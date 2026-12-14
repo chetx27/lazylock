@@ -218,3 +218,31 @@ class _ReactiveLockPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     canvas.drawPath(shacklePath, shacklePaint);
 
+    // Body fill + crisp outline.
+    final bodyFill = Paint()
+      ..color = AppColors.surfaceCardActive
+      ..style = PaintingStyle.fill;
+    final bodyStroke = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.065;
+
+    canvas.drawRRect(bodyRect, bodyFill);
+    canvas.drawRRect(bodyRect, bodyStroke);
+
+    // Keyhole indicator.
+    final keyholePaint = Paint()
+      ..color = state == LockVisualState.snoozeLocked
+          ? accentColor.withValues(alpha: 0.65 + pulse * 0.35)
+          : accentColor;
+    final keyholeCenter = Offset(center.dx, bodyRect.center.dy - size.height * 0.02);
+    canvas.drawCircle(keyholeCenter, size.width * 0.055, keyholePaint);
+    canvas.drawLine(
+      keyholeCenter,
+      Offset(keyholeCenter.dx, keyholeCenter.dy + size.height * 0.085),
+      Paint()
+        ..color = keyholePaint.color
+        ..strokeWidth = size.width * 0.048
+        ..strokeCap = StrokeCap.round,
+    );
+
