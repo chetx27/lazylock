@@ -148,3 +148,26 @@ abstract final class NowRanker {
       score += 500.0;
     }
 
+    if (isOverdue) {
+      final hoursOverdue = nowUtc.difference(dueUtc).inMinutes / 60.0;
+      score += 300.0 + math.min(hoursOverdue * 10.0, 200.0);
+    } else {
+      final minutesUntilDue = dueUtc.difference(nowUtc).inMinutes.toDouble();
+      if (minutesUntilDue <= 180.0) {
+        score += 250.0 - minutesUntilDue;
+      } else if (DateFormatters.isSameCalendarDay(dueUtc.toLocal(), nowLocal)) {
+        score += 40.0 - (minutesUntilDue / 1440.0);
+      } else {
+        score += -(minutesUntilDue / 1440.0);
+      }
+    }
+
+    return RankedTask(
+      task: task,
+      score: score,
+      isOverdue: isOverdue,
+      isStreakAtRisk: isStreakAtRisk,
+      isActiveFocus: isActiveFocus,
+    );
+  }
+
