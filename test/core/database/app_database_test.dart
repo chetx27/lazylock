@@ -26,3 +26,30 @@ void main() {
       ),
     );
 
+    var active = await db.watchActiveTasks().first;
+    expect(active.length, 1);
+    expect(active.first.title, 'DBMS record');
+
+    await db.markTaskCompleted('t1', now.add(const Duration(minutes: 10)));
+    active = await db.watchActiveTasks().first;
+    expect(active, isEmpty);
+
+    await db.restoreTask('t1');
+    active = await db.watchActiveTasks().first;
+    expect(active.length, 1);
+    expect(active.first.completedAtUtc, isNull);
+  });
+
+  test('snoozeTask updates dueAtUtc, increments snoozeCount, and logs row', () async {
+    final now = DateTime.utc(2026, 12, 14, 15, 0);
+    final initialDue = now.add(const Duration(hours: 1));
+    await db.insertTask(
+      TasksCompanion.insert(
+        id: 't2',
+        title: 'LeetCode DP',
+        kind: const Value(TaskKind.leetcode),
+        dueAtUtc: initialDue,
+        createdAtUtc: now,
+      ),
+    );
+
