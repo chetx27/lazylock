@@ -128,3 +128,30 @@ abstract final class TaskNlpParser {
     return nowLocal.add(const Duration(minutes: 30));
   }
 
+  /// Computes tomorrow at 9:00 AM in local time.
+  static DateTime computeTomorrowTarget(DateTime nowLocal) {
+    return DateTime(nowLocal.year, nowLocal.month, nowLocal.day + 1, 9, 0);
+  }
+
+  static ParsedTaskDraft parse(
+    String rawInput, {
+    required DateTime nowLocal,
+    int defaultEstimatedMinutes = 30,
+  }) {
+    final trimmedRaw = rawInput.trim();
+    if (trimmedRaw.isEmpty) {
+      return ParsedTaskDraft(
+        rawInput: rawInput,
+        cleanTitle: '',
+        dueAtLocal: null,
+        hasExplicitTime: false,
+        timeChipLabel: null,
+        rolledToTomorrow: false,
+        recurrenceRule: null,
+        recurrenceLabel: null,
+        estimatedMinutes: defaultEstimatedMinutes,
+        hasExplicitDuration: false,
+        kind: TaskKind.general,
+      );
+    }
+
