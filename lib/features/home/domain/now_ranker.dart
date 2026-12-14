@@ -115,3 +115,36 @@ abstract final class NowRanker {
     );
   }
 
+  static RankedTask _scoreTask({
+    required Task task,
+    required DateTime nowUtc,
+    required DateTime nowLocal,
+    required String? activeFocusTaskId,
+    required String? promotedTaskId,
+    required bool leetcodeCompletedToday,
+    required bool githubCompletedToday,
+  }) {
+    var score = 0.0;
+    final dueUtc = task.dueAtUtc.toUtc();
+    final isActiveFocus = activeFocusTaskId != null && task.id == activeFocusTaskId;
+    final isPromoted = promotedTaskId != null && task.id == promotedTaskId;
+    final isOverdue = dueUtc.isBefore(nowUtc);
+
+    if (isActiveFocus) {
+      score += 10000.0;
+    } else if (isPromoted) {
+      score += 1000.0;
+    }
+
+    final isStreakAtRisk = _isStreakAtRisk(
+      kind: task.kind,
+      nowUtc: nowUtc,
+      nowLocal: nowLocal,
+      leetcodeCompletedToday: leetcodeCompletedToday,
+      githubCompletedToday: githubCompletedToday,
+    );
+
+    if (isStreakAtRisk) {
+      score += 500.0;
+    }
+
