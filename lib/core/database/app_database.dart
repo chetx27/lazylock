@@ -39,3 +39,18 @@ class AppDatabase extends _$AppDatabase {
         },
       );
 
+  static QueryExecutor _openConnection() {
+    return driftDatabase(name: 'lazylock_db');
+  }
+
+  /// Watches all currently active tasks ordered by due timestamp ascending.
+  Stream<List<Task>> watchActiveTasks() {
+    return (select(tasks)
+          ..where((t) => t.status.equalsValue(TaskStatus.active))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.dueAtUtc),
+            (t) => OrderingTerm.asc(t.createdAtUtc),
+          ]))
+        .watch();
+  }
+
