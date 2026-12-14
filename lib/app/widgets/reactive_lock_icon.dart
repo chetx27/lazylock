@@ -111,3 +111,29 @@ class _ReactiveLockPainter extends CustomPainter {
   final double reaction;
   final double focusProgress;
 
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final accentColor = switch (state) {
+      LockVisualState.chillIdle => AppColors.lime,
+      LockVisualState.focusActive => AppColors.lime,
+      LockVisualState.snoozeTremor => AppColors.sweating,
+      LockVisualState.snoozeLocked =>
+        Color.lerp(AppColors.sweating, AppColors.deepFried, 0.45)!,
+      LockVisualState.taskDoneBurst => AppColors.lime,
+    };
+
+    // Soft ambient glow behind the lock body.
+    final glowAlpha = switch (state) {
+      LockVisualState.chillIdle => 0.14 + pulse * 0.14,
+      LockVisualState.focusActive => 0.25,
+      LockVisualState.snoozeTremor => 0.22,
+      LockVisualState.snoozeLocked => 0.20 + pulse * 0.20,
+      LockVisualState.taskDoneBurst => 0.35 * (1.0 - reaction),
+    };
+
+    final glowPaint = Paint()
+      ..color = accentColor.withValues(alpha: glowAlpha.clamp(0.0, 1.0))
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, size.width * 0.18);
+    canvas.drawCircle(center, size.width * 0.34, glowPaint);
+
