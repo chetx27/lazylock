@@ -43,3 +43,20 @@ final homeBucketsProvider = Provider<AsyncValue<HomeTaskBuckets>>((ref) {
       ref.read(clockServiceProvider).nowUtc();
   final promotedId = ref.watch(promotedTaskIdProvider);
 
+  return tasksAsync.whenData(
+    (tasks) => NowRanker.rankAndBucket(
+      activeTasks: tasks,
+      nowUtc: tickUtc,
+      promotedTaskId: promotedId,
+    ),
+  );
+});
+
+final lockVisualStateProvider =
+    NotifierProvider<LockVisualStateNotifier, LockVisualState>(
+  LockVisualStateNotifier.new,
+);
+
+class LockVisualStateNotifier extends Notifier<LockVisualState> {
+  Timer? _resetTimer;
+
