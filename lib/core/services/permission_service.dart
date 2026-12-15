@@ -28,3 +28,30 @@ class PermissionService {
   static const String _keyDismissedExactBanner =
       'lazylock_dismissed_exact_banner_v1';
 
+  final FlutterLocalNotificationsPlugin _plugin;
+
+  Future<PermissionStatusSnapshot> checkStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+
+    final notificationsGranted =
+        await android?.areNotificationsEnabled() ?? true;
+    final exactAlarmsGranted =
+        await android?.canScheduleExactNotifications() ?? true;
+
+    return PermissionStatusSnapshot(
+      notificationsGranted: notificationsGranted,
+      exactAlarmsGranted: exactAlarmsGranted,
+      hasPromptedNotifications:
+          prefs.getBool(_keyPromptedNotifications) ?? false,
+      exactAlarmBannerDismissed:
+          prefs.getBool(_keyDismissedExactBanner) ?? false,
+    );
+  }
+
+  Future<bool> shouldPromptAfterFirstTask() async {
+    final snapshot = await checkStatus();
+    return !snapshot.notificationsGranted && !snapshot.hasPromptedNotifications;
+  }
+
