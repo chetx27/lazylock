@@ -58,3 +58,53 @@ class NotificationActionEvent {
     required this.payload,
   });
 
+  final String? actionId;
+  final NotificationPayload? payload;
+}
+
+/// Manages timezone initialization, Android notification channels,
+/// deterministic scheduling, and interactive shade action handling.
+class NotificationService {
+  NotificationService._({FlutterLocalNotificationsPlugin? plugin})
+      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+
+  static final NotificationService instance = NotificationService._();
+
+  static const String actionMarkDone = 'mark_done';
+  static const String actionSnooze30m = 'snooze_30m';
+  static const String actionUnlock = 'unlock_focus';
+
+  static const String channelRemindersId = 'lazylock_reminders_v1';
+  static const String channelDigestId = 'lazylock_digest_v1';
+  static const int testNotificationId = 900099;
+
+  final FlutterLocalNotificationsPlugin _plugin;
+  final StreamController<NotificationActionEvent> _actionStream =
+      StreamController<NotificationActionEvent>.broadcast();
+
+  bool _initialized = false;
+  bool _timezonesInitialized = false;
+
+  Stream<NotificationActionEvent> get actionStream => _actionStream.stream;
+  FlutterLocalNotificationsPlugin get plugin => _plugin;
+
+  Future<void> ensureTimezonesConfigured() async {
+    if (!_timezonesInitialized) {
+      tz_data.initializeTimeZones();
+      _timezonesInitialized = true;
+    }
+    try {
+      final tzName = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(tzName));
+    } catch (_) {
+      tz.setLocalLocation(tz.UTC);
+    }
+  }
+
+  Future<void> initialize() async {
+    if (_initialized) return;
+    await ensureTimezonesConfigured();
+
+    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const initSettings = InitializationSettings(android: androidInit);
+
