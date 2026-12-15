@@ -114,6 +114,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                     ),
                   ),
+                  if (permissionSnapshot?.shouldShowExactAlarmBanner ?? false)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppTokens.space20,
+                          0,
+                          AppTokens.space20,
+                          AppTokens.space16,
+                        ),
+                        child: ExactAlarmBanner(
+                          onEnable: () async {
+                            await ref
+                                .read(permissionServiceProvider)
+                                .requestExactAlarmsPermission();
+                            ref.invalidate(permissionStatusProvider);
+                            await ref
+                                .read(tasksControllerProvider.notifier)
+                                .syncReminders();
+                          },
+                          onDismiss: () async {
+                            await ref
+                                .read(permissionServiceProvider)
+                                .dismissExactAlarmBanner();
+                            ref.invalidate(permissionStatusProvider);
+                          },
+                        ),
+                      ),
+                    ),
                   SliverPadding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppTokens.space20,
@@ -140,7 +168,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                       data: (buckets) => _buildBody(
                         context: context,
-                        ref: ref,
                         buckets: buckets,
                         nowLocal: nowLocal,
                         lockState: lockState,
@@ -159,7 +186,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               right: AppTokens.space20,
               bottom: AppTokens.space16,
               child: _BottomQuickAddBar(
-                onTap: () => QuickAddSheet.show(context),
+                onTap: _openQuickAdd,
               ),
             ),
           ],
@@ -170,7 +197,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Widget _buildBody({
     required BuildContext context,
-    required WidgetRef ref,
     required HomeTaskBuckets buckets,
     required DateTime nowLocal,
     required LockVisualState lockState,
@@ -180,7 +206,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         hasScrollBody: false,
         child: _EmptyHomeView(
           lockState: lockState,
-          onQuickAdd: () => QuickAddSheet.show(context),
+          onQuickAdd: _openQuickAdd,
         ),
       );
     }
@@ -202,12 +228,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             },
             onDone: () => _completeWithUndo(
               context,
-              ref,
               buckets.nowTask!.task,
             ),
             onSnooze: () => _snoozeWithToast(
               context,
-              ref,
               buckets.nowTask!.task,
             ),
           ),
@@ -219,8 +243,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             items: buckets.laterToday,
             nowLocal: nowLocal,
             onPromote: controller.promoteToNow,
-            onDone: (t) => _completeWithUndo(context, ref, t),
-            onDelete: (t) => _deleteWithUndo(context, ref, t),
+            onDone: (t) => _completeWithUndo(context, t),
+            onDelete: (t) => _deleteWithUndo(context, t),
           ),
           const SizedBox(height: AppTokens.space24),
         ],
