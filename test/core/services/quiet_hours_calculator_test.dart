@@ -51,3 +51,56 @@ void main() {
       expect(beforeWakeAdj.wasDeferred, isTrue);
       expect(beforeWakeAdj.fireAtLocal, DateTime(2026, 12, 16, 7, 45));
 
+      final wakeAdj = QuietHoursCalculator.deferIfQuiet(
+        atWake,
+        sleepStartMinutes: sleepStart,
+        sleepEndMinutes: sleepEnd,
+      );
+      expect(wakeAdj.wasDeferred, isFalse);
+      expect(wakeAdj.fireAtLocal, atWake);
+    });
+
+    test('leaves normal daytime timestamps completely untouched', () {
+      final daytime = DateTime(2026, 12, 15, 14, 15);
+      final result = QuietHoursCalculator.deferIfQuiet(
+        daytime,
+        sleepStartMinutes: sleepStart,
+        sleepEndMinutes: sleepEnd,
+      );
+
+      expect(result.wasDeferred, isFalse);
+      expect(result.fireAtLocal, daytime);
+    });
+
+    test('handles same-day sleep window (01:00 - 08:00) cleanly', () {
+      final atTwoThirty = DateTime(2026, 12, 16, 2, 30);
+      final result = QuietHoursCalculator.deferIfQuiet(
+        atTwoThirty,
+        sleepStartMinutes: 60,
+        sleepEndMinutes: 480,
+      );
+
+      expect(result.wasDeferred, isTrue);
+      expect(result.fireAtLocal, DateTime(2026, 12, 16, 8, 15));
+    });
+
+    test('disables Quiet Hours when start equals end', () {
+      final late = DateTime(2026, 12, 16, 3, 0);
+      final result = QuietHoursCalculator.deferIfQuiet(
+        late,
+        sleepStartMinutes: 0,
+        sleepEndMinutes: 0,
+      );
+
+      expect(result.wasDeferred, isFalse);
+      expect(result.fireAtLocal, late);
+    });
+
+    test('formats minutes from midnight in 12h clock', () {
+      expect(QuietHoursCalculator.formatMinutesFromMidnight(1410), '11:30 PM');
+      expect(QuietHoursCalculator.formatMinutesFromMidnight(450), '7:30 AM');
+      expect(QuietHoursCalculator.formatMinutesFromMidnight(0), '12:00 AM');
+      expect(QuietHoursCalculator.formatMinutesFromMidnight(720), '12:00 PM');
+    });
+  });
+}
