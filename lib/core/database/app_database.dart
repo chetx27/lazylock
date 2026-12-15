@@ -54,6 +54,26 @@ class AppDatabase extends _$AppDatabase {
         .watch();
   }
 
+  /// One-shot fetch of all currently active tasks (used by background isolates).
+  Future<List<Task>> getActiveTasks() {
+    return (select(tasks)
+          ..where((t) => t.status.equalsValue(TaskStatus.active))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.dueAtUtc),
+            (t) => OrderingTerm.asc(t.createdAtUtc),
+          ]))
+        .get();
+  }
+
+  /// Watches singleton user settings row (id = 1), seeding it if absent.
+  Stream<UserSettings> watchUserSettings() async* {
+    await ensureDefaultSettings();
+    yield* (select(userSettingsTable)..where((s) => s.id.equals(1)))
+        .watchSingle();
+  }
+
+  }
+
   /// Inserts a newly created active task.
   Future<void> insertTask(TasksCompanion companion) async {
     await into(tasks).insert(companion);
