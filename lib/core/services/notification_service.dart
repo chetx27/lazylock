@@ -167,3 +167,63 @@ class NotificationService {
       final scheduledTz = tz.TZDateTime.from(reminder.fireAtLocal, tz.local);
       final actions = <AndroidNotificationAction>[];
 
+      if (reminder.taskId != null) {
+        actions.add(
+          const AndroidNotificationAction(
+            actionMarkDone,
+            'Mark Done',
+            showsUserInterface: false,
+            cancelNotification: true,
+          ),
+        );
+        if (reminder.allowSnoozeAction) {
+          actions.add(
+            const AndroidNotificationAction(
+              actionSnooze30m,
+              'Snooze 30m',
+              showsUserInterface: false,
+              cancelNotification: true,
+            ),
+          );
+        } else if (reminder.isLockedUnlockPrompt) {
+          actions.add(
+            const AndroidNotificationAction(
+              actionUnlock,
+              'Unlock (2m Focus)',
+              showsUserInterface: true,
+              cancelNotification: true,
+            ),
+          );
+        }
+      }
+
+      final isDigest = reminder.kind == ReminderKind.nightCheckDigest;
+      final androidDetails = AndroidNotificationDetails(
+        isDigest ? channelDigestId : channelRemindersId,
+        isDigest ? 'Night Check Digest' : 'Task Reminders',
+        channelDescription: isDigest
+            ? 'Single evening summary of open tasks before midnight.'
+            : 'Time-sensitive due nudges and Last Call alerts.',
+        importance: isDigest ? Importance.defaultImportance : Importance.high,
+        priority: isDigest ? Priority.defaultPriority : Priority.high,
+        category: AndroidNotificationCategory.reminder,
+        actions: actions,
+      );
+
+      await _plugin.zonedSchedule(
+        reminder.notificationId,
+        reminder.title,
+        reminder.body,
+        scheduledTz,
+        NotificationDetails(android: androidDetails),
+        androidScheduleMode: scheduleMode,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        payload: NotificationPayload(
+          kind: reminder.kind,
+          taskId: reminder.taskId,
+        ).encode(),
+      );
+    }
+  }
+
