@@ -72,6 +72,24 @@ class AppDatabase extends _$AppDatabase {
         .watchSingle();
   }
 
+  /// Fetches singleton user settings row (id = 1), seeding it if absent.
+  Future<UserSettings> getUserSettings() async {
+    await ensureDefaultSettings();
+    return (select(userSettingsTable)..where((s) => s.id.equals(1)))
+        .getSingle();
+  }
+
+  Future<void> ensureDefaultSettings() async {
+    await into(userSettingsTable).insert(
+      UserSettingsTableCompanion.insert(id: const Value(1)),
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
+  Future<void> updateUserSettings(UserSettingsTableCompanion patch) async {
+    await ensureDefaultSettings();
+    await (update(userSettingsTable)..where((s) => s.id.equals(1)))
+        .write(patch);
   }
 
   /// Inserts a newly created active task.
