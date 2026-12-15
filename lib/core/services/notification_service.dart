@@ -289,3 +289,59 @@ class NotificationService {
     );
   }
 
+  /// Syncs all pending reminders directly from Drift (safe in any isolate).
+  Future<void> syncFromDatabase(AppDatabase db) async {
+    final activeTasks = await db.getActiveTasks();
+    final settings = await db.getUserSettings();
+    final plan = ReminderScheduler.buildPlan(
+      activeTasks: activeTasks,
+      settings: settings,
+      nowLocal: DateTime.now(),
+    );
+    await syncPlan(plan);
+  }
+
+  static Future<void> handleBackgroundAction(
+    NotificationResponse response,
+  ) async {
+    final payload = NotificationPayload.decode(response.payload);
+    final taskId = payload?.taskId;
+    if (taskId == null) return;
+
+    final db = AppDatabase.open();
+    try {
+      final task = await db.getTaskById(taskId);
+      if (task == null) return;
+
+      final nowUtc = DateTime.now().toUtc();
+      if (response.actionId == actionMarkDone) {
+        await db.markTaskCompleted(task.id, nowUtc);
+      } else if (response.actionId == actionSnooze30m) {
+        if (task.snoozeCount < 3 && !task.isSnoozeLocked) {
+          final settings = await db.getUserSettings();
+          final baseUtc = task.dueAtUtc.toUtc().isAfter(nowUtc)
+              ? task.dueAtUtc.toUtc()
+              : nowUtc;
+          final rawLocal = baseUtc.add(const Duration(minutes: 30)).toLocal();
+          final adjusted = QuietHoursCalculator.deferForSettings(
+            rawLocal,
+            settings,
+          );
+          await db.snoozeTask(
+            logId: const Uuid().v4(),
+            taskId: task.id,
+            previousDueAtUtc: task.dueAtUtc,
+            newDueAtUtc: adjusted.fireAtLocal.toUtc(),
+            nextSnoozeCount: task.snoozeCount + 1,
+            isLocked: false,
+            loggedAtUtc: nowUtc,
+          );
+        }
+      }
+
+      await instance.syncFromDatabase(db);
+    } finally {
+      await db.close();
+    }
+  }
+}
