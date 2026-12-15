@@ -27,3 +27,38 @@ abstract final class QuietHoursCalculator {
   }) {
     if (sleepStartMinutes == sleepEndMinutes) return false;
 
+    final mins = candidateLocal.hour * 60 + candidateLocal.minute;
+    if (sleepStartMinutes > sleepEndMinutes) {
+      // Crosses midnight (e.g. 1410 = 23:30 to 450 = 07:30)
+      return mins >= sleepStartMinutes || mins < sleepEndMinutes;
+    } else {
+      // Same calendar day (e.g. 60 = 01:00 to 480 = 08:00)
+      return mins >= sleepStartMinutes && mins < sleepEndMinutes;
+    }
+  }
+
+  /// Defers [candidateLocal] to `wakeTime + wakeGrace` if inside Quiet Hours.
+  static QuietHoursAdjustment deferIfQuiet(
+    DateTime candidateLocal, {
+    required int sleepStartMinutes,
+    required int sleepEndMinutes,
+    Duration wakeGrace = defaultWakeGrace,
+  }) {
+    if (!isInsideQuietHours(
+      candidateLocal,
+      sleepStartMinutes: sleepStartMinutes,
+      sleepEndMinutes: sleepEndMinutes,
+    )) {
+      return QuietHoursAdjustment(
+        fireAtLocal: candidateLocal,
+        wasDeferred: false,
+      );
+    }
+
+    final wakeHour = sleepEndMinutes ~/ 60;
+    final wakeMinute = sleepEndMinutes % 60;
+    final mins = candidateLocal.hour * 60 + candidateLocal.minute;
+
+    final bool wakeIsNextDay =
+        sleepStartMinutes > sleepEndMinutes && mins >= sleepStartMinutes;
+
