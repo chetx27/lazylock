@@ -227,3 +227,65 @@ class NotificationService {
     }
   }
 
+  /// Schedules a 5-second diagnostic reminder to verify shade actions on device.
+  Future<void> scheduleTestReminderIn5Seconds(Task? sampleTask) async {
+    if (!_initialized) {
+      await initialize();
+    } else {
+      await ensureTimezonesConfigured();
+    }
+
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    final canExact = await android?.canScheduleExactNotifications() ?? false;
+    final fireAt = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
+
+    final actions = <AndroidNotificationAction>[
+      if (sampleTask != null) ...[
+        const AndroidNotificationAction(
+          actionMarkDone,
+          'Mark Done',
+          showsUserInterface: false,
+          cancelNotification: true,
+        ),
+        if (sampleTask.snoozeCount < 3 && !sampleTask.isSnoozeLocked)
+          const AndroidNotificationAction(
+            actionSnooze30m,
+            'Snooze 30m',
+            showsUserInterface: false,
+            cancelNotification: true,
+          ),
+      ],
+    ];
+
+    await _plugin.zonedSchedule(
+      testNotificationId,
+      sampleTask != null
+          ? 'Test nudge: ${sampleTask.title}'
+          : 'LazyLock test reminder',
+      sampleTask != null
+          ? 'Tap Mark Done or Snooze 30m right from the shade.'
+          : 'Smart reminders are armed and respecting Quiet Hours.',
+      fireAt,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          channelRemindersId,
+          'Task Reminders',
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.reminder,
+          actions: actions,
+        ),
+      ),
+      androidScheduleMode: canExact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      payload: NotificationPayload(
+        kind: ReminderKind.due,
+        taskId: sampleTask?.id,
+      ).encode(),
+    );
+  }
+
