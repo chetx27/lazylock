@@ -254,8 +254,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             items: buckets.upcoming,
             nowLocal: nowLocal,
             onPromote: controller.promoteToNow,
-            onDone: (t) => _completeWithUndo(context, ref, t),
-            onDelete: (t) => _deleteWithUndo(context, ref, t),
+            onDone: (t) => _completeWithUndo(context, t),
+            onDelete: (t) => _deleteWithUndo(context, t),
           ),
           const SizedBox(height: AppTokens.space24),
         ],
@@ -266,7 +266,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             onPushAllToTonight: () => controller.pushAllOverdueToTonight(
               buckets.overdue.map((e) => e.task).toList(),
             ),
-            onDone: (t) => _completeWithUndo(context, ref, t),
+            onDone: (t) => _completeWithUndo(context, t),
             onPushSingleToTonight: (t) => controller.rescheduleTask(
               t,
               TaskNlpParser.computeTonightTarget(nowLocal),
@@ -278,7 +278,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Future<void> _completeWithUndo(
     BuildContext context,
-    WidgetRef ref,
     Task task,
   ) async {
     final controller = ref.read(tasksControllerProvider.notifier);
@@ -300,7 +299,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Future<void> _deleteWithUndo(
     BuildContext context,
-    WidgetRef ref,
     Task task,
   ) async {
     final controller = ref.read(tasksControllerProvider.notifier);
@@ -322,7 +320,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Future<void> _snoozeWithToast(
     BuildContext context,
-    WidgetRef ref,
     Task task,
   ) async {
     final nextCount =
@@ -344,9 +341,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.lockState});
+  const _TopBar({
+    required this.lockState,
+    required this.onOpenSettings,
+  });
 
   final LockVisualState lockState;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -386,6 +387,21 @@ class _TopBar extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+        const SizedBox(width: AppTokens.space8),
+        IconButton(
+          tooltip: 'Reminder Guardrails',
+          onPressed: onOpenSettings,
+          style: IconButton.styleFrom(
+            backgroundColor: AppColors.surfaceCard,
+            side: const BorderSide(color: AppColors.cardBorder),
+            minimumSize: const Size(42, 42),
+          ),
+          icon: const Icon(
+            Icons.tune_rounded,
+            size: 18,
+            color: AppColors.textSecondary,
           ),
         ),
       ],
