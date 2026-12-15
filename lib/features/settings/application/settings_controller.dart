@@ -33,3 +33,30 @@ class SettingsController extends Notifier<void> {
     await ref.read(tasksControllerProvider.notifier).syncReminders();
   }
 
+  Future<void> updateLastCallMinutes(int minutesFromMidnight) async {
+    await _db.updateUserSettings(
+      UserSettingsTableCompanion(
+        lastCallMinutesFromMidnight: Value(minutesFromMidnight),
+      ),
+    );
+    unawaited(LazyHaptics.chipLockedIn());
+    await ref.read(tasksControllerProvider.notifier).syncReminders();
+  }
+
+  Future<void> updateNightCheck({
+    bool? enabled,
+    int? minutesFromMidnight,
+  }) async {
+    await _db.updateUserSettings(
+      UserSettingsTableCompanion(
+        nightCheckEnabled:
+            enabled != null ? Value(enabled) : const Value.absent(),
+        nightCheckMinutesFromMidnight: minutesFromMidnight != null
+            ? Value(minutesFromMidnight)
+            : const Value.absent(),
+      ),
+    );
+    unawaited(LazyHaptics.chipLockedIn());
+    await ref.read(tasksControllerProvider.notifier).syncReminders();
+  }
+}
