@@ -22,3 +22,15 @@ void backgroundSyncCallbackDispatcher() {
   });
 }
 
+/// Registers periodic WorkManager recovery so reminders survive Doze,
+/// package updates, and timezone changes even if the app stays closed.
+abstract final class BackgroundSyncService {
+  static Future<void> initialize() async {
+    await Workmanager().initialize(backgroundSyncCallbackDispatcher);
+    await Workmanager().registerPeriodicTask(
+      kPeriodicReminderSyncTask,
+      kPeriodicReminderSyncTask,
+      frequency: const Duration(hours: 4),
+    );
+  }
+}
