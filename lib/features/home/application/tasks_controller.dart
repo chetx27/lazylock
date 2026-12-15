@@ -100,12 +100,40 @@ class TasksController extends Notifier<void> {
   static const Uuid _uuid = Uuid();
 
   @override
-  void build() {}
+  void build() {
+    final sub = ref
+        .read(notificationServiceProvider)
+        .actionStream
+        .listen(_handleForegroundNotificationAction);
+    ref.onDispose(sub.cancel);
+  }
 
   AppDatabase get _db => ref.read(appDatabaseProvider);
   ClockService get _clock => ref.read(clockServiceProvider);
+  NotificationService get _notifications => ref.read(notificationServiceProvider);
+  PermissionService get _permissions => ref.read(permissionServiceProvider);
 
-  Future<String> createTaskFromDraft(
+  Future<void> _handleForegroundNotificationAction(
+    NotificationActionEvent event,
+  ) async {
+    final taskId = event.payload?.taskId;
+    if (taskId == null) return;
+
+    final task = await _db.getTaskById(taskId);
+    if (task == null) return;
+
+    if (event.actionId == NotificationService.actionMarkDone) {
+      await completeTask(task);
+    } else if (event.actionId == NotificationService.actionSnooze30m) {
+      if (task.snoozeCount < 3 && !task.isSnoozeLocked) {
+        await snoozeTask(task);
+      }
+    }
+  }
+
+  /// Creates a task from a parsed NLP draft and returns whether the app should
+  /// show the calm notification permission sheet.
+  Future<bool> createTaskFromDraft(
     ParsedTaskDraft draft, {
     DateTime? overrideDueLocal,
   }) async {
@@ -131,7 +159,8 @@ class TasksController extends Notifier<void> {
     );
 
     unawaited(LazyHaptics.taskCreated());
-    return id;
+    await syncReminders();
+    return _permissions.shouldPromptAfterFirstTask();
   }
 
   Future<void> completeTask(Task task) async {
@@ -144,6 +173,7 @@ class TasksController extends Notifier<void> {
         .read(lockVisualStateProvider.notifier)
         .triggerPulse(LockVisualState.taskDoneBurst);
     unawaited(LazyHaptics.taskDone());
+    await syncReminders();
   }
 
   Future<void> deleteTask(Task task) async {
@@ -151,6 +181,7 @@ class TasksController extends Notifier<void> {
       ref.read(promotedTaskIdProvider.notifier).state = null;
     }
     await _db.softDeleteTask(task.id);
+    await syncReminders();
   }
 
   Future<void> restoreTask(String taskId) async {
