@@ -87,3 +87,55 @@ abstract final class ReminderScheduler {
       final canSnooze = task.snoozeCount < 3 && !task.isSnoozeLocked;
       final isLocked = task.snoozeCount >= 3 || task.isSnoozeLocked;
 
+      final dueAdj = QuietHoursCalculator.deferForSettings(dueLocal, settings);
+      DateTime? scheduledDueTime;
+      if (dueAdj.fireAtLocal.isAfter(nowLocal)) {
+        scheduledDueTime = dueAdj.fireAtLocal;
+        reminders.add(
+          ScheduledReminder(
+            notificationId: stableId('${task.id}:due'),
+            kind: ReminderKind.due,
+            fireAtLocal: scheduledDueTime,
+            title: 'Time for: ${task.title}',
+            body:
+                'Est. ${DateFormatters.formatDurationMinutes(task.estimatedMinutes)} · Lock in and ship it.',
+            taskId: task.id,
+            allowSnoozeAction: canSnooze,
+            isLockedUnlockPrompt: isLocked,
+            wasDeferredFromQuietHours: dueAdj.wasDeferred,
+          ),
+        );
+      }
+
+      final nudgeRaw = dueLocal.add(const Duration(minutes: 30));
+      final nudgeAdj =
+          QuietHoursCalculator.deferForSettings(nudgeRaw, settings);
+      final collidesWithDue = scheduledDueTime != null &&
+          _isSameMinute(scheduledDueTime, nudgeAdj.fireAtLocal);
+
+      if (nudgeAdj.fireAtLocal.isAfter(nowLocal) && !collidesWithDue) {
+        reminders.add(
+          ScheduledReminder(
+            notificationId: stableId('${task.id}:nudge'),
+            kind: ReminderKind.followUpNudge,
+            fireAtLocal: nudgeAdj.fireAtLocal,
+            title: 'Still open: ${task.title}',
+            body:
+                'Takes ~${DateFormatters.formatDurationMinutes(task.estimatedMinutes)}. Knock it out now.',
+            taskId: task.id,
+            allowSnoozeAction: canSnooze,
+            isLockedUnlockPrompt: isLocked,
+            wasDeferredFromQuietHours: nudgeAdj.wasDeferred,
+          ),
+        );
+      }
+    }
+
+    // Identify tasks due today (or already overdue today) for Night Check & Last Call.
+    final endOfToday =
+        DateTime(nowLocal.year, nowLocal.month, nowLocal.day, 23, 59, 59);
+    final openTonight = onlyActive
+        .where((t) => !t.dueAtUtc.toLocal().isAfter(endOfToday))
+        .toList()
+      ..sort((a, b) => a.dueAtUtc.compareTo(b.dueAtUtc));
+
