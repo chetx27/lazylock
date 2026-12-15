@@ -139,3 +139,49 @@ abstract final class ReminderScheduler {
         .toList()
       ..sort((a, b) => a.dueAtUtc.compareTo(b.dueAtUtc));
 
+    // 2. 8:00 PM Night Check Digest (skipped automatically if 0 open tasks).
+    DateTime? nightCheckTime;
+    if (settings.nightCheckEnabled && openTonight.isNotEmpty) {
+      final candidate = _todayAtMinutes(
+        nowLocal,
+        settings.nightCheckMinutesFromMidnight,
+      );
+      final isQuiet = QuietHoursCalculator.isInsideQuietHours(
+        candidate,
+        sleepStartMinutes: settings.sleepStartMinutesFromMidnight,
+        sleepEndMinutes: settings.sleepEndMinutesFromMidnight,
+      );
+
+      if (!isQuiet && candidate.isAfter(nowLocal)) {
+        nightCheckTime = candidate;
+        reminders.add(
+          ScheduledReminder(
+            notificationId: nightCheckNotificationId,
+            kind: ReminderKind.nightCheckDigest,
+            fireAtLocal: candidate,
+            title: _buildNightCheckTitle(openTonight.length),
+            body: _buildNightCheckBody(
+              openTonight,
+              leetcodeCompletedToday: leetcodeCompletedToday,
+              githubCompletedToday: githubCompletedToday,
+            ),
+            taskId: openTonight.length == 1 ? openTonight.first.id : null,
+            allowSnoozeAction: false,
+          ),
+        );
+      }
+    }
+
+    // 3. Stage 3: Last-Call Alert (configurable daily time, default 10:30 PM).
+    var droppedLastCall = false;
+    if (openTonight.isNotEmpty) {
+      final lastCallCandidate = _todayAtMinutes(
+        nowLocal,
+        settings.lastCallMinutesFromMidnight,
+      );
+      final isLastCallInQuiet = QuietHoursCalculator.isInsideQuietHours(
+        lastCallCandidate,
+        sleepStartMinutes: settings.sleepStartMinutesFromMidnight,
+        sleepEndMinutes: settings.sleepEndMinutesFromMidnight,
+      );
+
