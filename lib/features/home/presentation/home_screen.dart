@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lazylock/app/theme/app_colors.dart';
 import 'package:lazylock/app/theme/app_theme.dart';
@@ -11,19 +12,74 @@ import 'package:lazylock/core/utils/copy_bank.dart';
 import 'package:lazylock/core/utils/haptics.dart';
 import 'package:lazylock/features/home/application/tasks_controller.dart';
 import 'package:lazylock/features/home/domain/now_ranker.dart';
+import 'package:lazylock/features/home/presentation/widgets/exact_alarm_banner.dart';
 import 'package:lazylock/features/home/presentation/widgets/later_today_list.dart';
+import 'package:lazylock/features/home/presentation/widgets/notification_permission_sheet.dart';
 import 'package:lazylock/features/home/presentation/widgets/now_hero_card.dart';
 import 'package:lazylock/features/home/presentation/widgets/overdue_drawer.dart';
 import 'package:lazylock/features/quick_add/domain/task_nlp_parser.dart';
 import 'package:lazylock/features/quick_add/presentation/quick_add_sheet.dart';
+import 'package:lazylock/features/settings/presentation/settings_sheet.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with WidgetsBindingObserver {
+  static const MethodChannel _systemEventsChannel = MethodChannel(
+    'com.lazylock/system_events',
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _systemEventsChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onTimezoneChanged' && mounted) {
+        ref.invalidate(clockTickProvider);
+        await ref.read(tasksControllerProvider.notifier).syncReminders();
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(ref.read(tasksControllerProvider.notifier).syncReminders());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _systemEventsChannel.setMethodCallHandler(null);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(permissionStatusProvider);
+      ref.invalidate(clockTickProvider);
+      unawaited(ref.read(tasksControllerProvider.notifier).syncReminders());
+    }
+  }
+
+  Future<void> _openQuickAdd() async {
+    final shouldPrompt = await QuickAddSheet.show(context);
+    if (!mounted) return;
+    if (shouldPrompt) {
+      await NotificationPermissionSheet.show(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final bucketsAsync = ref.watch(homeBucketsProvider);
     final lockState = ref.watch(lockVisualStateProvider);
+    final permissionSnapshot = ref.watch(permissionStatusProvider).valueOrNull;
     final nowLocal = ref.watch(clockServiceProvider).nowLocal();
 
     return Scaffold(
@@ -36,7 +92,10 @@ class HomeScreen extends ConsumerWidget {
               backgroundColor: AppColors.surfaceCardActive,
               onRefresh: () async {
                 ref.invalidate(clockTickProvider);
-                await Future<void>.delayed(const Duration(milliseconds: 200));
+                ref.invalidate(permissionStatusProvider);
+                await ref
+                    .read(tasksControllerProvider.notifier)
+                    .syncReminders();
               },
               child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -49,7 +108,10 @@ class HomeScreen extends ConsumerWidget {
                         AppTokens.space20,
                         AppTokens.space20,
                       ),
-                      child: _TopBar(lockState: lockState),
+                      child: _TopBar(
+                        lockState: lockState,
+                        onOpenSettings: () => SettingsSheet.show(context),
+                      ),
                     ),
                   ),
                   SliverPadding(
