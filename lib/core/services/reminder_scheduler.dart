@@ -185,3 +185,47 @@ abstract final class ReminderScheduler {
         sleepEndMinutes: settings.sleepEndMinutesFromMidnight,
       );
 
+      if (isLastCallInQuiet) {
+        // Superseded by Night Check or dropped instead of firing at wake+15m next day.
+        droppedLastCall = true;
+      } else if (lastCallCandidate.isAfter(nowLocal)) {
+        final collidesWithNightCheck = nightCheckTime != null &&
+            _isSameMinute(nightCheckTime, lastCallCandidate);
+        if (!collidesWithNightCheck) {
+          final top = openTonight.first;
+          final single = openTonight.length == 1;
+          reminders.add(
+            ScheduledReminder(
+              notificationId: lastCallNotificationId,
+              kind: ReminderKind.lastCall,
+              fireAtLocal: lastCallCandidate,
+              title: single
+                  ? 'Last call: ${top.title}'
+                  : 'Last call: ${openTonight.length} tasks still open',
+              body: single
+                  ? 'Before sleep hits — ~${DateFormatters.formatDurationMinutes(top.estimatedMinutes)} left.'
+                  : '${top.title} + ${openTonight.length - 1} more before sleep.',
+              taskId: single ? top.id : null,
+              allowSnoozeAction: single &&
+                  top.snoozeCount < 3 &&
+                  !top.isSnoozeLocked,
+              isLockedUnlockPrompt:
+                  single && (top.snoozeCount >= 3 || top.isSnoozeLocked),
+            ),
+          );
+        }
+      }
+    }
+
+    reminders.sort((a, b) => a.fireAtLocal.compareTo(b.fireAtLocal));
+    return ReminderPlan(
+      reminders: reminders,
+      droppedLastCallAsSuperseded: droppedLastCall,
+    );
+  }
+
+  static String _buildNightCheckTitle(int count) {
+    if (count == 1) return '1 thing still open tonight';
+    return '$count things still open before midnight';
+  }
+
