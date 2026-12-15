@@ -356,3 +356,100 @@ class SettingsSheet extends ConsumerWidget {
   }
 }
 
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCardActive,
+        borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(children: children),
+    );
+  }
+}
+
+class _TimeSettingRow extends StatelessWidget {
+  const _TimeSettingRow({
+    required this.label,
+    required this.sublabel,
+    required this.minutesFromMidnight,
+    required this.onTap,
+  });
+
+  final String label;
+  final String sublabel;
+  final int minutesFromMidnight;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+      child: Container(
+        constraints: const BoxConstraints(
+          minHeight: AppTokens.minTouchTarget + 12,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space16,
+          vertical: AppTokens.space12,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: AppTypography.bodySemiBold()),
+                  const SizedBox(height: 2),
+                  Text(sublabel, style: AppTypography.caption()),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceCard,
+                borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: Text(
+                QuietHoursCalculator.formatMinutesFromMidnight(
+                  minutesFromMidnight,
+                ),
+                style: AppTypography.mono(
+                  fontSize: 12,
+                  color: AppColors.lime,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusDot extends StatelessWidget {
+  const _StatusDot({required this.granted});
+
+  final bool granted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: granted ? AppColors.lime : AppColors.sweating,
+      ),
+    );
+  }
+}
