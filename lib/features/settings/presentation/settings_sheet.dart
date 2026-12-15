@@ -329,3 +329,30 @@ class SettingsSheet extends ConsumerWidget {
     );
   }
 
+  Future<int?> _pickMinutes(BuildContext context, int currentMinutes) async {
+    final initial = TimeOfDay(
+      hour: (currentMinutes ~/ 60) % 24,
+      minute: currentMinutes % 60,
+    );
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: AppColors.lime,
+              onPrimary: AppColors.onLime,
+              surface: AppColors.surfaceCardActive,
+              onSurface: AppColors.textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked == null) return null;
+    return picked.hour * 60 + picked.minute;
+  }
+}
+
