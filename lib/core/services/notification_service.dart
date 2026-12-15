@@ -108,3 +108,62 @@ class NotificationService {
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidInit);
 
+    await _plugin.initialize(
+      initSettings,
+      onDidReceiveNotificationResponse: (response) {
+        _actionStream.add(
+          NotificationActionEvent(
+            actionId: response.actionId,
+            payload: NotificationPayload.decode(response.payload),
+          ),
+        );
+      },
+      onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
+    );
+
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) {
+      await android.createNotificationChannel(
+        const AndroidNotificationChannel(
+          channelRemindersId,
+          'Task Reminders',
+          description: 'Time-sensitive due nudges and Last Call alerts.',
+          importance: Importance.high,
+          enableVibration: true,
+        ),
+      );
+      await android.createNotificationChannel(
+        const AndroidNotificationChannel(
+          channelDigestId,
+          'Night Check Digest',
+          description: 'Single evening summary of open tasks before midnight.',
+          importance: Importance.defaultImportance,
+        ),
+      );
+    }
+
+    _initialized = true;
+  }
+
+  /// Replaces all currently scheduled LazyLock reminders with [plan].
+  Future<void> syncPlan(ReminderPlan plan) async {
+    if (!_initialized) {
+      await initialize();
+    } else {
+      await ensureTimezonesConfigured();
+    }
+
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    final canExact = await android?.canScheduleExactNotifications() ?? false;
+    final scheduleMode = canExact
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+
+    await _plugin.cancelAll();
+
+    for (final reminder in plan.reminders) {
+      final scheduledTz = tz.TZDateTime.from(reminder.fireAtLocal, tz.local);
+      final actions = <AndroidNotificationAction>[];
+
