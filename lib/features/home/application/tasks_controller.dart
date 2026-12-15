@@ -219,6 +219,7 @@ class TasksController extends Notifier<void> {
         .read(lockVisualStateProvider.notifier)
         .triggerPulse(LockVisualState.snoozeTremor);
     unawaited(LazyHaptics.chipLockedIn());
+    await syncReminders();
     return nextCount;
   }
 
@@ -230,6 +231,7 @@ class TasksController extends Notifier<void> {
   Future<void> rescheduleTask(Task task, DateTime newDueLocal) async {
     await _db.updateTaskDue(task.id, newDueLocal.toUtc());
     unawaited(LazyHaptics.chipLockedIn());
+    await syncReminders();
   }
 
   Future<void> pushAllOverdueToTonight(List<Task> overdueTasks) async {
@@ -241,5 +243,27 @@ class TasksController extends Notifier<void> {
       tonightUtc,
     );
     unawaited(LazyHaptics.chipLockedIn());
+    await syncReminders();
+  }
+
+  Future<void> syncReminders() async {
+    try {
+      final activeTasks = await _db.getActiveTasks();
+      final settings = await _db.getUserSettings();
+      final plan = ReminderScheduler.buildPlan(
+        activeTasks: activeTasks,
+        settings: settings,
+        nowLocal: _clock.nowLocal(),
+      );
+      await _notifications.syncPlan(plan);
+    } catch (_) {
+      // Never block local task persistence if OS notification scheduling fails.
+    }
+  }
+
+  Future<void> sendTestReminderIn5Seconds() async {
+    final activeTasks = await _db.getActiveTasks();
+    final sample = activeTasks.isNotEmpty ? activeTasks.first : null;
+    await _notifications.scheduleTestReminderIn5Seconds(sample);
   }
 }
