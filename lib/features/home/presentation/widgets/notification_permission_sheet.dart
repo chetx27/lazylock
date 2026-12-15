@@ -138,3 +138,43 @@ class NotificationPermissionSheet extends ConsumerWidget {
   }
 }
 
+class _BenefitRow extends StatelessWidget {
+  const _BenefitRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: AppColors.limeSubtle,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: AppColors.lime),
+        ),
+        const SizedBox(width: AppTokens.space12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: AppTypography.bodySemiBold()),
+              const SizedBox(height: 2),
+              Text(subtitle, style: AppTypography.caption()),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
