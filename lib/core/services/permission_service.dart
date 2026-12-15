@@ -55,3 +55,30 @@ class PermissionService {
     return !snapshot.notificationsGranted && !snapshot.hasPromptedNotifications;
   }
 
+  Future<void> markNotificationPromptShown() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyPromptedNotifications, true);
+  }
+
+  Future<void> dismissExactAlarmBanner() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyDismissedExactBanner, true);
+  }
+
+  Future<bool> requestNotificationsPermission() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyPromptedNotifications, true);
+
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    final granted = await android?.requestNotificationsPermission() ?? true;
+    return granted;
+  }
+
+  Future<bool> requestExactAlarmsPermission() async {
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    final granted = await android?.requestExactAlarmsPermission() ?? true;
+    return granted;
+  }
+}
