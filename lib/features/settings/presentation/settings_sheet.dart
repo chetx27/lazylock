@@ -33,3 +33,299 @@ class SettingsSheet extends ConsumerWidget {
     final permissionsAsync = ref.watch(permissionStatusProvider);
     final controller = ref.read(settingsControllerProvider.notifier);
 
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppTokens.space20,
+          AppTokens.space12,
+          AppTokens.space20,
+          AppTokens.space24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.cardBorder,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space20),
+            Text('Reminder Guardrails', style: AppTypography.headline()),
+            const SizedBox(height: 4),
+            Text(
+              'Zero pings inside Sleep Hours. Everything adjusts automatically.',
+              style: AppTypography.caption(),
+            ),
+            const SizedBox(height: AppTokens.space20),
+            settingsAsync.when(
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(AppTokens.space24),
+                  child: CircularProgressIndicator(color: AppColors.lime),
+                ),
+              ),
+              error: (err, _) => Text(
+                'Failed to load settings: $err',
+                style: AppTypography.body(color: AppColors.deepFried),
+              ),
+              data: (settings) {
+                return Column(
+                  children: [
+                    _SettingsGroup(
+                      children: [
+                        _TimeSettingRow(
+                          label: 'Sleep starts',
+                          sublabel: 'Quiet Hours begin',
+                          minutesFromMidnight:
+                              settings.sleepStartMinutesFromMidnight,
+                          onTap: () async {
+                            final picked = await _pickMinutes(
+                              context,
+                              settings.sleepStartMinutesFromMidnight,
+                            );
+                            if (picked != null) {
+                              await controller.updateSleepWindow(
+                                startMinutesFromMidnight: picked,
+                                endMinutesFromMidnight:
+                                    settings.sleepEndMinutesFromMidnight,
+                              );
+                            }
+                          },
+                        ),
+                        const Divider(color: AppColors.cardBorder, height: 1),
+                        _TimeSettingRow(
+                          label: 'Wake time',
+                          sublabel: 'Deferred pings fire +15m after',
+                          minutesFromMidnight:
+                              settings.sleepEndMinutesFromMidnight,
+                          onTap: () async {
+                            final picked = await _pickMinutes(
+                              context,
+                              settings.sleepEndMinutesFromMidnight,
+                            );
+                            if (picked != null) {
+                              await controller.updateSleepWindow(
+                                startMinutesFromMidnight:
+                                    settings.sleepStartMinutesFromMidnight,
+                                endMinutesFromMidnight: picked,
+                              );
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppTokens.space12),
+                    _SettingsGroup(
+                      children: [
+                        _TimeSettingRow(
+                          label: 'Last Call alert',
+                          sublabel: 'Final nudge for tasks due today',
+                          minutesFromMidnight:
+                              settings.lastCallMinutesFromMidnight,
+                          onTap: () async {
+                            final picked = await _pickMinutes(
+                              context,
+                              settings.lastCallMinutesFromMidnight,
+                            );
+                            if (picked != null) {
+                              await controller.updateLastCallMinutes(picked);
+                            }
+                          },
+                        ),
+                        const Divider(color: AppColors.cardBorder, height: 1),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppTokens.space16,
+                            vertical: AppTokens.space12,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: settings.nightCheckEnabled
+                                      ? () async {
+                                          final picked = await _pickMinutes(
+                                            context,
+                                            settings
+                                                .nightCheckMinutesFromMidnight,
+                                          );
+                                          if (picked != null) {
+                                            await controller.updateNightCheck(
+                                              minutesFromMidnight: picked,
+                                            );
+                                          }
+                                        }
+                                      : null,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Night Check digest',
+                                        style: AppTypography.bodySemiBold(),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        settings.nightCheckEnabled
+                                            ? 'Daily summary at ${QuietHoursCalculator.formatMinutesFromMidnight(settings.nightCheckMinutesFromMidnight)}'
+                                            : 'Disabled',
+                                        style: AppTypography.caption(),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Switch.adaptive(
+                                value: settings.nightCheckEnabled,
+                                activeColor: AppColors.onLime,
+                                activeTrackColor: AppColors.lime,
+                                inactiveThumbColor: AppColors.textSecondary,
+                                inactiveTrackColor: AppColors.surfaceCard,
+                                onChanged: (val) => controller.updateNightCheck(
+                                  enabled: val,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: AppTokens.space16),
+            permissionsAsync.when(
+              loading: () => const SizedBox.shrink(),
+              error: (_, __) => const SizedBox.shrink(),
+              data: (perm) => _SettingsGroup(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(AppTokens.space16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            _StatusDot(granted: perm.notificationsGranted),
+                            const SizedBox(width: 8),
+                            Text(
+                              perm.notificationsGranted
+                                  ? 'Notifications enabled'
+                                  : 'Notifications blocked',
+                              style: AppTypography.bodySemiBold(),
+                            ),
+                            const Spacer(),
+                            if (!perm.notificationsGranted)
+                              TextButton(
+                                onPressed: () async {
+                                  await ref
+                                      .read(permissionServiceProvider)
+                                      .requestNotificationsPermission();
+                                  ref.invalidate(permissionStatusProvider);
+                                  await ref
+                                      .read(tasksControllerProvider.notifier)
+                                      .syncReminders();
+                                },
+                                child: Text(
+                                  'Allow',
+                                  style:
+                                      AppTypography.label(color: AppColors.lime),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            _StatusDot(granted: perm.exactAlarmsGranted),
+                            const SizedBox(width: 8),
+                            Text(
+                              perm.exactAlarmsGranted
+                                  ? 'Exact alarm timing active'
+                                  : 'Inexact timing (may delay a few mins)',
+                              style: AppTypography.caption(),
+                            ),
+                            const Spacer(),
+                            if (!perm.exactAlarmsGranted)
+                              TextButton(
+                                onPressed: () async {
+                                  await ref
+                                      .read(permissionServiceProvider)
+                                      .requestExactAlarmsPermission();
+                                  ref.invalidate(permissionStatusProvider);
+                                  await ref
+                                      .read(tasksControllerProvider.notifier)
+                                      .syncReminders();
+                                },
+                                child: Text(
+                                  'Enable',
+                                  style:
+                                      AppTypography.label(color: AppColors.lime),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: AppTokens.space12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              unawaited(LazyHaptics.chipLockedIn());
+                              await ref
+                                  .read(tasksControllerProvider.notifier)
+                                  .sendTestReminderIn5Seconds();
+                              if (context.mounted) {
+                                Navigator.of(context).pop();
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Test nudge armed — firing in 5 seconds.',
+                                      ),
+                                    ),
+                                  );
+                              }
+                            },
+                            icon: const Icon(
+                              Icons.notifications_active_outlined,
+                              size: 18,
+                              color: AppColors.lime,
+                            ),
+                            label: Text(
+                              'Test shade actions (5s)',
+                              style:
+                                  AppTypography.bodySemiBold(color: AppColors.lime),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(
+                                color: AppColors.limeBorderActive,
+                              ),
+                              backgroundColor: AppColors.limeSubtle,
+                              minimumSize: const Size.fromHeight(
+                                AppTokens.minTouchTarget,
+                              ),
+                              shape: const StadiumBorder(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
