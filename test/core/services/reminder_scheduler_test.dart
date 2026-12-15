@@ -101,3 +101,105 @@ void main() {
       final quietDue = DateTime(2026, 12, 15, 23, 45);
       final task = _task(id: 't-late', title: 'Late push', dueLocal: quietDue);
 
+      final plan = ReminderScheduler.buildPlan(
+        activeTasks: [task],
+        settings: _settings(),
+        nowLocal: now,
+      );
+
+      final taskReminders = plan.reminders.where((r) => r.taskId == 't-late').toList();
+      expect(taskReminders.length, 1);
+      expect(taskReminders.first.kind, ReminderKind.due);
+      expect(taskReminders.first.wasDeferredFromQuietHours, isTrue);
+      expect(taskReminders.first.fireAtLocal, DateTime(2026, 12, 16, 7, 45));
+    });
+
+    test('drops Last Call when Sleep Start precedes Last Call time', () {
+      final now = DateTime(2026, 12, 15, 15, 0);
+      final task = _task(
+        id: 't-early',
+        title: 'OS notes',
+        dueLocal: DateTime(2026, 12, 15, 18, 0),
+      );
+
+      final plan = ReminderScheduler.buildPlan(
+        activeTasks: [task],
+        settings: _settings(
+          sleepStart: 1320, // 22:00
+          lastCall: 1350, // 22:30 (inside sleep!)
+        ),
+        nowLocal: now,
+      );
+
+      expect(plan.droppedLastCallAsSuperseded, isTrue);
+      expect(
+        plan.reminders.where((r) => r.kind == ReminderKind.lastCall),
+        isEmpty,
+      );
+    });
+
+    test('disables Snooze 30m and enables Unlock prompt when task is locked (3/3)', () {
+      final now = DateTime(2026, 12, 15, 14, 0);
+      final lockedTask = _task(
+        id: 'locked-1',
+        title: 'LeetCode Hard',
+        dueLocal: DateTime(2026, 12, 15, 15, 0),
+        snoozeCount: 3,
+        isSnoozeLocked: true,
+      );
+
+      final plan = ReminderScheduler.buildPlan(
+        activeTasks: [lockedTask],
+        settings: _settings(nightCheckEnabled: false),
+        nowLocal: now,
+      );
+
+      final dueReminder =
+          plan.reminders.firstWhere((r) => r.kind == ReminderKind.due);
+      expect(dueReminder.allowSnoozeAction, isFalse);
+      expect(dueReminder.isLockedUnlockPrompt, isTrue);
+    });
+
+    test('flags uncompleted LeetCode and GitHub streaks inside Night Check digest', () {
+      final now = DateTime(2026, 12, 15, 18, 0);
+      final tasks = [
+        _task(
+          id: 'lc',
+          title: 'LeetCode daily',
+          dueLocal: DateTime(2026, 12, 15, 21, 0),
+          kind: TaskKind.leetcode,
+        ),
+        _task(
+          id: 'git',
+          title: 'Git push',
+          dueLocal: DateTime(2026, 12, 15, 21, 30),
+          kind: TaskKind.gitProject,
+        ),
+      ];
+
+      final plan = ReminderScheduler.buildPlan(
+        activeTasks: tasks,
+        settings: _settings(),
+        nowLocal: now,
+        leetcodeCompletedToday: false,
+        githubCompletedToday: true,
+      );
+
+      final digest = plan.reminders
+          .firstWhere((r) => r.kind == ReminderKind.nightCheckDigest);
+      expect(digest.body, contains('LeetCode daily (streak at risk!)'));
+      expect(digest.body, isNot(contains('Git push (streak at risk!)')));
+    });
+
+    test('generates deterministic FNV-1a notification IDs across invocations', () {
+      final idA = ReminderScheduler.stableId('task-abc:due');
+      final idB = ReminderScheduler.stableId('task-abc:due');
+      final idOther = ReminderScheduler.stableId('task-abc:nudge');
+
+      expect(idA, idB);
+      expect(idA, isNot(idOther));
+      expect(idA, greaterThanOrEqualTo(100));
+      expect(idA, lessThan(900000));
+    });
+  });
+}
