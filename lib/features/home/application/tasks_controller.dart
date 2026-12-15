@@ -186,6 +186,7 @@ class TasksController extends Notifier<void> {
 
   Future<void> restoreTask(String taskId) async {
     await _db.restoreTask(taskId);
+    await syncReminders();
   }
 
   Future<int> snoozeTask(
@@ -193,17 +194,22 @@ class TasksController extends Notifier<void> {
     Duration offset = const Duration(minutes: 30),
   }) async {
     final nowUtc = _clock.nowUtc();
+    final settings = await _db.getUserSettings();
     final baseUtc = task.dueAtUtc.toUtc().isAfter(nowUtc)
         ? task.dueAtUtc.toUtc()
         : nowUtc;
-    final nextDueUtc = baseUtc.add(offset);
+    final rawNextLocal = baseUtc.add(offset).toLocal();
+    final adjusted = QuietHoursCalculator.deferForSettings(
+      rawNextLocal,
+      settings,
+    );
     final nextCount = task.snoozeCount + 1;
 
     await _db.snoozeTask(
       logId: _uuid.v4(),
       taskId: task.id,
       previousDueAtUtc: task.dueAtUtc,
-      newDueAtUtc: nextDueUtc,
+      newDueAtUtc: adjusted.fireAtLocal.toUtc(),
       nextSnoozeCount: nextCount,
       isLocked: false, // Phase 3 enables the 3/3 lock state machine.
       loggedAtUtc: nowUtc,
