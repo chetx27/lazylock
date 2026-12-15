@@ -6,6 +6,10 @@ import 'package:lazylock/app/widgets/reactive_lock_icon.dart';
 import 'package:lazylock/core/database/app_database.dart';
 import 'package:lazylock/core/database/tables/tasks_table.dart';
 import 'package:lazylock/core/services/clock_service.dart';
+import 'package:lazylock/core/services/notification_service.dart';
+import 'package:lazylock/core/services/permission_service.dart';
+import 'package:lazylock/core/services/quiet_hours_calculator.dart';
+import 'package:lazylock/core/services/reminder_scheduler.dart';
 import 'package:lazylock/core/utils/haptics.dart';
 import 'package:lazylock/features/home/domain/now_ranker.dart';
 import 'package:lazylock/features/quick_add/domain/task_nlp_parser.dart';
@@ -19,6 +23,20 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase.open();
   ref.onDispose(db.close);
   return db;
+});
+
+final notificationServiceProvider = Provider<NotificationService>(
+  (ref) => NotificationService.instance,
+);
+
+final permissionServiceProvider = Provider<PermissionService>(
+  (ref) => PermissionService(
+    plugin: ref.watch(notificationServiceProvider).plugin,
+  ),
+);
+
+final permissionStatusProvider = FutureProvider<PermissionStatusSnapshot>((ref) {
+  return ref.watch(permissionServiceProvider).checkStatus();
 });
 
 final activeTasksStreamProvider = StreamProvider<List<Task>>((ref) {
