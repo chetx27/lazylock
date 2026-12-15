@@ -62,3 +62,41 @@ abstract final class QuietHoursCalculator {
     final bool wakeIsNextDay =
         sleepStartMinutes > sleepEndMinutes && mins >= sleepStartMinutes;
 
+    final wakeAnchor = DateTime(
+      candidateLocal.year,
+      candidateLocal.month,
+      candidateLocal.day + (wakeIsNextDay ? 1 : 0),
+      wakeHour,
+      wakeMinute,
+    );
+
+    return QuietHoursAdjustment(
+      fireAtLocal: wakeAnchor.add(wakeGrace),
+      wasDeferred: true,
+    );
+  }
+
+  /// Convenience overload reading sleep bounds from [UserSettings].
+  static QuietHoursAdjustment deferForSettings(
+    DateTime candidateLocal,
+    UserSettings settings, {
+    Duration wakeGrace = defaultWakeGrace,
+  }) {
+    return deferIfQuiet(
+      candidateLocal,
+      sleepStartMinutes: settings.sleepStartMinutesFromMidnight,
+      sleepEndMinutes: settings.sleepEndMinutesFromMidnight,
+      wakeGrace: wakeGrace,
+    );
+  }
+
+  /// Formats minutes-from-midnight [0..1439] as a 12-hour string (e.g. "11:30 PM").
+  static String formatMinutesFromMidnight(int minutesFromMidnight) {
+    final normalized = ((minutesFromMidnight % 1440) + 1440) % 1440;
+    final hour24 = normalized ~/ 60;
+    final minute = (normalized % 60).toString().padLeft(2, '0');
+    final period = hour24 >= 12 ? 'PM' : 'AM';
+    final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
+    return '$hour12:$minute $period';
+  }
+}
