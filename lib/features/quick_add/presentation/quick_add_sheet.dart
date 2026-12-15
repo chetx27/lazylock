@@ -14,8 +14,10 @@ import 'package:lazylock/features/quick_add/domain/task_nlp_parser.dart';
 class QuickAddSheet extends ConsumerStatefulWidget {
   const QuickAddSheet({super.key});
 
-  static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
+  /// Returns `true` when the caller should show the calm notification
+  /// permission explanation sheet right after task creation.
+  static Future<bool> show(BuildContext context) async {
+    final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surfaceCard,
@@ -26,6 +28,7 @@ class QuickAddSheet extends ConsumerStatefulWidget {
       ),
       builder: (_) => const QuickAddSheet(),
     );
+    return result ?? false;
   }
 
   @override
@@ -83,12 +86,12 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     }
 
     setState(() => _isSaving = true);
-    await ref
+    final shouldPromptNotifications = await ref
         .read(tasksControllerProvider.notifier)
         .createTaskFromDraft(_draft, overrideDueLocal: overrideDueLocal);
 
     if (mounted) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(shouldPromptNotifications);
     }
   }
 
