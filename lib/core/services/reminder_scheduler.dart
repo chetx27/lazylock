@@ -229,3 +229,48 @@ abstract final class ReminderScheduler {
     return '$count things still open before midnight';
   }
 
+  static String _buildNightCheckBody(
+    List<Task> openTonight, {
+    required bool leetcodeCompletedToday,
+    required bool githubCompletedToday,
+  }) {
+    if (openTonight.length == 3 &&
+        openTonight.every((t) => t.kind == TaskKind.general)) {
+      return CopyBank.nightCheck;
+    }
+
+    final labels = openTonight.take(3).map((t) {
+      if (t.kind == TaskKind.leetcode && !leetcodeCompletedToday) {
+        return '${t.title} (streak at risk!)';
+      }
+      if (t.kind == TaskKind.gitProject && !githubCompletedToday) {
+        return '${t.title} (streak at risk!)';
+      }
+      return t.title;
+    }).toList();
+
+    final suffix = openTonight.length > 3
+        ? ' +${openTonight.length - 3} more'
+        : '';
+    return '${openTonight.length} left tonight: ${labels.join(', ')}$suffix';
+  }
+
+  static DateTime _todayAtMinutes(DateTime nowLocal, int minutesFromMidnight) {
+    final clamped = ((minutesFromMidnight % 1440) + 1440) % 1440;
+    return DateTime(
+      nowLocal.year,
+      nowLocal.month,
+      nowLocal.day,
+      clamped ~/ 60,
+      clamped % 60,
+    );
+  }
+
+  static bool _isSameMinute(DateTime a, DateTime b) {
+    return a.year == b.year &&
+        a.month == b.month &&
+        a.day == b.day &&
+        a.hour == b.hour &&
+        a.minute == b.minute;
+  }
+}
