@@ -102,6 +102,11 @@ class AppDatabase extends _$AppDatabase {
     return (select(tasks)..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
+  /// Watches a single task reactively by id.
+  Stream<Task?> watchTaskById(String id) {
+    return (select(tasks)..where((t) => t.id.equals(id))).watchSingleOrNull();
+  }
+
   /// Marks a task completed and stamps completion time.
   Future<void> markTaskCompleted(String id, DateTime completedAtUtc) async {
     await (update(tasks)..where((t) => t.id.equals(id))).write(
@@ -181,4 +186,5 @@ class AppDatabase extends _$AppDatabase {
       );
     });
   }
+
 }
