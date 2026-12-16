@@ -56,11 +56,13 @@ final promotedTaskIdProvider = StateProvider<String?>((ref) => null);
 
 final homeBucketsProvider = Provider<AsyncValue<HomeTaskBuckets>>((ref) {
   final tasksAsync = ref.watch(activeTasksStreamProvider);
-  // Subscribe to periodic ticks so countdown pills & overdue buckets stay live.
   final tickUtc =
       ref.watch(clockTickProvider).valueOrNull ??
       ref.read(clockServiceProvider).nowUtc();
   final promotedId = ref.watch(promotedTaskIdProvider);
+  final activeFocusTaskId = ref.watch(
+    focusTimerControllerProvider.select((s) => s.taskId),
+  );
 
   return tasksAsync.whenData(
     (tasks) => NowRanker.rankAndBucket(
