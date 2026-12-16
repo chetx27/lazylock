@@ -89,3 +89,48 @@ class FocusTimerController extends Notifier<FocusTimerState> {
     await _persistCheckpoint();
   }
 
+  /// Called by WidgetsBindingObserver when the app goes to background.
+  /// Screen-off / locked phone keeps the timer running; switching to another
+  /// app starts the 5-second grace timer.
+  Future<void> onAppBackgrounded() async {
+    if (!state.hasActiveSession || !state.isRunning) return;
+    final interactive =
+        await ref.read(systemEventsBridgeProvider).isScreenInteractive();
+    if (!interactive) {
+      // Student turned off / locked screen to focus on laptop — keep running.
+      await _persistCheckpoint();
+      return;
+    }
+
+    state = FocusSessionEngine.markLeftApp(state, _nowEpochMs);
+    await _persistCheckpoint();
+  }
+
+  /// Called by WidgetsBindingObserver when the user returns to LazyLock.
+  Future<void> onAppResumed() async {
+    if (!state.hasActiveSession) return;
+    final updated = FocusSessionEngine.handleAppResumed(state, _nowEpochMs);
+    state = updated;
+    if (!updated.isRunning) {
+      _ticker?.cancel();
+    } else {
+      _startTicker();
+      await _checkAndApplyUnlock(updated.elapsedSeconds);
+    }
+    await _persistCheckpoint();
+  }
+
+  /// Ends the active focus session, writes FocusSession + actualMinutes,
+  /// and returns elapsed seconds so the UI can trigger "Where Was I?".
+  Future<int> stopSession() async {
+    if (!state.hasActiveSession) return 0;
+    _ticker?.cancel();
+
+    final finalSeconds = FocusSessionEngine.computeElapsedSeconds(
+      state,
+      _nowEpochMs,
+    );
+    final eval = SnoozePolicy.evaluateFocusUnlock(
+      elapsedFocusSeconds: finalSeconds,
+    );
+
