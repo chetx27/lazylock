@@ -199,32 +199,84 @@ class TasksController extends Notifier<void> {
   }) async {
     final nowUtc = _clock.nowUtc();
     final settings = await _db.getUserSettings();
-    final baseUtc = task.dueAtUtc.toUtc().isAfter(nowUtc)
-        ? task.dueAtUtc.toUtc()
-        : nowUtc;
-    final rawNextLocal = baseUtc.add(offset).toLocal();
-    final adjusted = QuietHoursCalculator.deferForSettings(
-      rawNextLocal,
-      settings,
-    );
-    final nextCount = task.snoozeCount + 1;
 
-    await _db.snoozeTask(
+    final decision = SnoozePolicy.attemptSnooze(
+      task,
+      nowUtc: nowUtc,
+      offset: offset,
+      sleepStartMinutes: settings.sleepStartMinutesFromMidnight,
+      sleepEndMinutes: settings.sleepEndMinutesFromMidnight,
+    );
+
+    switch (decision) {
+      case SnoozeRejectedLocked():
+        ref
+            .read(lockVisualStateProvider.notifier)
+            .triggerPulse(LockVisualState.snoozeLocked);
+        unawaited(LazyHaptics.lockedResistance());
+        return decision;
+      case SnoozeAccepted():
+        await _db.snoozeTask(
+          logId: _uuid.v4(),
+          taskId: task.id,
+          previousDueAtUtc: decision.previousDueAtUtc,
+          newDueAtUtc: decision.newDueAtUtc,
+          nextSnoozeCount: decision.nextSnoozeCount,
+          isLocked: decision.isNowLocked,
+          loggedAtUtc: nowUtc,
+        );
+        ref.read(lockVisualStateProvider.notifier).triggerPulse(
+              decision.isNowLocked
+                  ? LockVisualState.snoozeLocked
+                  : LockVisualState.snoozeTremor,
+            );
+        if (decision.isNowLocked) {
+          unawaited(LazyHaptics.lockedResistance());
+        } else {
+          unawaited(LazyHaptics.chipLockedIn());
+        }
+        await syncReminders();
+        return decision;
+    }
+  }
+
+  /// Mandatory escape hatch #1: Reschedule with a reason (unlocks task).
+  Future<void> rescheduleWithReason({
+    required Task task,
+    required String reason,
+    required DateTime newDueLocal,
+  }) async {
+    final nowLocal = _clock.nowLocal();
+    final decision = SnoozePolicy.rescheduleWithReason(
+      task,
+      rawReason: reason,
+      newDueLocal: newDueLocal,
+      nowLocal: nowLocal,
+    );
+
+    await _db.rescheduleTaskWithReason(
       logId: _uuid.v4(),
       taskId: task.id,
-      previousDueAtUtc: task.dueAtUtc,
-      newDueAtUtc: adjusted.fireAtLocal.toUtc(),
-      nextSnoozeCount: nextCount,
-      isLocked: false, // Phase 3 enables the 3/3 lock state machine.
-      loggedAtUtc: nowUtc,
+      reason: decision.reason,
+      previousDueAtUtc: decision.previousDueAtUtc,
+      newDueAtUtc: decision.newDueAtUtc,
+      loggedAtUtc: nowLocal.toUtc(),
     );
-
-    ref
-        .read(lockVisualStateProvider.notifier)
-        .triggerPulse(LockVisualState.snoozeTremor);
     unawaited(LazyHaptics.chipLockedIn());
     await syncReminders();
-    return nextCount;
+  }
+
+  /// Saves a "Where Was I?" breadcrumb note on the task.
+  Future<void> saveContextBreadcrumb({
+    required Task task,
+    required String? note,
+  }) async {
+    await _db.updateTaskContextNote(
+      taskId: task.id,
+      note: note,
+      updatedAtUtc: _clock.nowUtc(),
+    );
+    unawaited(LazyHaptics.chipLockedIn());
   }
 
   void promoteToNow(Task task) {
