@@ -85,3 +85,43 @@ class _FocusModeScreenState extends ConsumerState<FocusModeScreen> {
     }
   }
 
+  Future<void> _completeAndPop(Task task) async {
+    await ref
+        .read(focusTimerControllerProvider.notifier)
+        .completeTaskFromFocus(task);
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  String _formatClock(int elapsedSeconds, bool unlockCompleted) {
+    if (!unlockCompleted) {
+      final remaining = (SnoozePolicy.unlockDurationSeconds - elapsedSeconds)
+          .clamp(0, SnoozePolicy.unlockDurationSeconds);
+      final mins = (remaining ~/ 60).toString().padLeft(2, '0');
+      final secs = (remaining % 60).toString().padLeft(2, '0');
+      return '$mins:$secs';
+    }
+    final mins = (elapsedSeconds ~/ 60).toString().padLeft(2, '0');
+    final secs = (elapsedSeconds % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final timerState = ref.watch(focusTimerControllerProvider);
+    final timerController = ref.read(focusTimerControllerProvider.notifier);
+
+    return StreamBuilder<Task?>(
+      stream: _taskStream,
+      initialData: widget.task,
+      builder: (context, snapshot) {
+        final task = snapshot.data ?? widget.task;
+        final elapsed = timerState.elapsedSeconds;
+        final unlocked = timerState.unlockCompleted;
+        final progress =
+            (elapsed / SnoozePolicy.unlockDurationSeconds).clamp(0.0, 1.0);
+        final lockVisual = unlocked
+            ? LockVisualState.taskDoneBurst
+            : LockVisualState.focusActive;
+
