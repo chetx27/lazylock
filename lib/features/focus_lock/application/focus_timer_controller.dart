@@ -1,0 +1,49 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lazylock/app/widgets/reactive_lock_icon.dart';
+import 'package:lazylock/core/database/app_database.dart';
+import 'package:lazylock/core/services/system_events_bridge.dart';
+import 'package:lazylock/core/utils/haptics.dart';
+import 'package:lazylock/features/focus_lock/domain/focus_session_engine.dart';
+import 'package:lazylock/features/focus_lock/domain/snooze_policy.dart';
+import 'package:lazylock/features/home/application/tasks_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+
+final systemEventsBridgeProvider = Provider<SystemEventsBridge>(
+  (ref) => MethodChannelSystemEventsBridge(),
+);
+
+final focusTimerControllerProvider =
+    NotifierProvider<FocusTimerController, FocusTimerState>(
+  FocusTimerController.new,
+);
+
+class FocusTimerController extends Notifier<FocusTimerState> {
+  static const String _checkpointKey = 'lazylock_active_focus_checkpoint_v1';
+  static const Uuid _uuid = Uuid();
+
+  Timer? _ticker;
+
+  @override
+  FocusTimerState build() {
+    ref.onDispose(() => _ticker?.cancel());
+    unawaited(_restoreCheckpointIfAny());
+    return const FocusTimerState.idle();
+  }
+
+  AppDatabase get _db => ref.read(appDatabaseProvider);
+  int get _nowEpochMs =>
+      ref.read(clockServiceProvider).nowUtc().millisecondsSinceEpoch;
+  DateTime get _nowUtc => ref.read(clockServiceProvider).nowUtc();
+
+  Future<void> startOrResumeForTask(Task task) async {
+    if (state.hasActiveSession && state.taskId == task.id) {
+      if (!state.isRunning) {
+        await resumeSession();
+      }
+      return;
+    }
+
