@@ -291,3 +291,43 @@ class _RescheduleReasonSheetState
   }
 }
 
+class _TargetPill extends StatelessWidget {
+  const _TargetPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.limeSubtle : AppColors.surfaceCardActive,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? AppColors.limeBorderActive : AppColors.cardBorder,
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: AppTokens.minTouchTarget - 4,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: AppTypography.caption(
+              color: selected ? AppColors.lime : AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
