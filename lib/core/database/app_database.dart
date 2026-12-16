@@ -187,4 +187,45 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  /// Unlocks a snooze-locked task after completing the 120s focus gate.
+  Future<void> unlockTaskAfterFocus(String taskId) async {
+    await (update(tasks)..where((t) => t.id.equals(taskId))).write(
+      const TasksCompanion(
+        snoozeCount: Value(0),
+        isSnoozeLocked: Value(false),
+      ),
+    );
+  }
+
+  /// Mandatory escape hatch: resets snooze lock, updates due time, and logs reason.
+  Future<void> rescheduleTaskWithReason({
+    required String logId,
+    required String taskId,
+    required String reason,
+    required DateTime previousDueAtUtc,
+    required DateTime newDueAtUtc,
+    required DateTime loggedAtUtc,
+  }) async {
+    await transaction(() async {
+      await (update(tasks)..where((t) => t.id.equals(taskId))).write(
+        TasksCompanion(
+          dueAtUtc: Value(newDueAtUtc.toUtc()),
+          snoozeCount: const Value(0),
+          isSnoozeLocked: const Value(false),
+        ),
+      );
+      await into(snoozeLogs).insert(
+        SnoozeLogsCompanion.insert(
+          id: logId,
+          taskId: taskId,
+          actionType: SnoozeActionType.rescheduleWithReason,
+          reason: Value(reason),
+          previousDueAtUtc: previousDueAtUtc.toUtc(),
+          newDueAtUtc: newDueAtUtc.toUtc(),
+          loggedAtUtc: loggedAtUtc.toUtc(),
+        ),
+      );
+    });
+  }
+
 }
