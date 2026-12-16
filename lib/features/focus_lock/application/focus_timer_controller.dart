@@ -224,3 +224,51 @@ class FocusTimerController extends Notifier<FocusTimerState> {
     );
   }
 
+  Future<void> _clearCheckpoint() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_checkpointKey);
+  }
+
+  Future<void> _restoreCheckpointIfAny() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_checkpointKey);
+    if (raw == null || raw.isEmpty) return;
+
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      final taskId = map['taskId'] as String?;
+      final sessionId = map['sessionId'] as String?;
+      if (taskId == null || sessionId == null) return;
+
+      final task = await _db.getTaskById(taskId);
+      if (task == null) {
+        await _clearCheckpoint();
+        return;
+      }
+
+      var restored = FocusTimerState(
+        taskId: taskId,
+        sessionId: sessionId,
+        isRunning: map['isRunning'] as bool? ?? false,
+        isPausedByAppSwitch: map['isPausedByAppSwitch'] as bool? ?? false,
+        wasUnlockSession: map['wasUnlockSession'] as bool? ?? false,
+        unlockCompleted: map['unlockCompleted'] as bool? ?? false,
+        accumulatedSeconds: map['accumulatedSeconds'] as int? ?? 0,
+        activeSegmentStartedAtEpochMs:
+            map['activeSegmentStartedAtEpochMs'] as int?,
+        leftAppAtEpochMs: map['leftAppAtEpochMs'] as int?,
+        elapsedSeconds: 0,
+      );
+
+      restored = FocusSessionEngine.handleAppResumed(restored, _nowEpochMs);
+      state = restored;
+
+      if (restored.isRunning) {
+        _startTicker();
+        await _checkAndApplyUnlock(restored.elapsedSeconds);
+      }
+    } catch (_) {
+      await _clearCheckpoint();
+    }
+  }
+}
