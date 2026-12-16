@@ -4,6 +4,7 @@ import 'package:lazylock/app/theme/app_theme.dart';
 import 'package:lazylock/app/theme/app_typography.dart';
 import 'package:lazylock/core/database/tables/tasks_table.dart';
 import 'package:lazylock/core/utils/date_formatters.dart';
+import 'package:lazylock/features/focus_lock/domain/snooze_policy.dart';
 import 'package:lazylock/features/home/domain/now_ranker.dart';
 
 class NowHeroCard extends StatelessWidget {
@@ -14,6 +15,11 @@ class NowHeroCard extends StatelessWidget {
     required this.onStart,
     required this.onDone,
     required this.onSnooze,
+    required this.onLockedSnoozeTap,
+    required this.onRescheduleWithReason,
+    required this.onDelete,
+    required this.onEditBreadcrumb,
+    this.activeElapsedSeconds,
   });
 
   final RankedTask rankedTask;
@@ -21,12 +27,26 @@ class NowHeroCard extends StatelessWidget {
   final VoidCallback onStart;
   final VoidCallback onDone;
   final VoidCallback onSnooze;
+  final VoidCallback onLockedSnoozeTap;
+  final VoidCallback onRescheduleWithReason;
+  final VoidCallback onDelete;
+  final VoidCallback onEditBreadcrumb;
+  final int? activeElapsedSeconds;
+
+  String _formatMiniTimer(int seconds) {
+    final mins = (seconds ~/ 60).toString().padLeft(2, '0');
+    final secs = (seconds % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
+  }
 
   @override
   Widget build(BuildContext context) {
     final task = rankedTask.task;
     final dueLocal = task.dueAtUtc.toLocal();
     final isOverdue = rankedTask.isOverdue;
+    final isLocked = SnoozePolicy.isLocked(task);
+    final isFocusActive = rankedTask.isActiveFocus;
+
     final dueLabel = DateFormatters.formatCompactDue(dueLocal, nowLocal);
     final estLabel =
         '~${DateFormatters.formatDurationMinutes(task.estimatedMinutes)}';
@@ -46,82 +66,143 @@ class NowHeroCard extends StatelessWidget {
         color: AppColors.surfaceCardActive,
         borderRadius: BorderRadius.circular(AppTokens.radiusHero),
         border: Border.all(
-          color: AppColors.cardBorder,
+          color: isFocusActive
+              ? AppColors.limeBorderActive
+              : AppColors.cardBorder,
           width: 1.2,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top status badges
-          Wrap(
-            spacing: AppTokens.space8,
-            runSpacing: AppTokens.space8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          // Top status badges + overflow menu
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.lime,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
-                ),
-                child: Text(
-                  'NOW',
-                  style: AppTypography.label(color: AppColors.onLime),
+              Expanded(
+                child: Wrap(
+                  spacing: AppTokens.space8,
+                  runSpacing: AppTokens.space8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.lime,
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusPill,
+                        ),
+                      ),
+                      child: Text(
+                        isFocusActive ? 'LOCKED IN' : 'NOW',
+                        style: AppTypography.label(color: AppColors.onLime),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: duePillColor,
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusPill,
+                        ),
+                        border: Border.all(color: dueBorderColor),
+                      ),
+                      child: Text(
+                        dueLabel,
+                        style: AppTypography.mono(
+                          fontSize: 12,
+                          color: dueTextColor,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceCard,
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusPill,
+                        ),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Text(
+                        estLabel,
+                        style: AppTypography.mono(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    if (task.kind != TaskKind.general)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.limeSubtle,
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusPill,
+                          ),
+                        ),
+                        child: Text(
+                          task.kind == TaskKind.leetcode ? 'LC' : 'GIT',
+                          style: AppTypography.mono(
+                            fontSize: 11,
+                            color: AppColors.lime,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                decoration: BoxDecoration(
-                  color: duePillColor,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
-                  border: Border.all(color: dueBorderColor),
+              PopupMenuButton<String>(
+                tooltip: 'Task options',
+                color: AppColors.surfaceCardActive,
+                icon: const Icon(
+                  Icons.more_horiz_rounded,
+                  color: AppColors.textSecondary,
                 ),
-                child: Text(
-                  dueLabel,
-                  style: AppTypography.mono(
-                    fontSize: 12,
-                    color: dueTextColor,
-                  ),
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceCard,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
-                  border: Border.all(color: AppColors.cardBorder),
-                ),
-                child: Text(
-                  estLabel,
-                  style: AppTypography.mono(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-              if (task.kind != TaskKind.general)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.limeSubtle,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusPill),
-                  ),
-                  child: Text(
-                    task.kind == TaskKind.leetcode ? 'LC' : 'GIT',
-                    style: AppTypography.mono(
-                      fontSize: 11,
-                      color: AppColors.lime,
+                onSelected: (value) {
+                  if (value == 'reschedule') onRescheduleWithReason();
+                  if (value == 'breadcrumb') onEditBreadcrumb();
+                  if (value == 'delete') onDelete();
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'reschedule',
+                    child: Text(
+                      'Reschedule with a reason',
+                      style: AppTypography.body(),
                     ),
                   ),
-                ),
+                  PopupMenuItem(
+                    value: 'breadcrumb',
+                    child: Text(
+                      'Drop "Where Was I?" breadcrumb',
+                      style: AppTypography.body(),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      'Delete task',
+                      style: AppTypography.body(color: AppColors.deepFried),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
-          const SizedBox(height: AppTokens.space20),
+          const SizedBox(height: AppTokens.space16),
           // Hero task title
           Text(
             task.title,
@@ -129,6 +210,33 @@ class NowHeroCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: AppTypography.displayHero(),
           ),
+          // "Where Was I?" Resume Context strip
+          if (task.lastContextNote != null &&
+              task.lastContextNote!.isNotEmpty) ...[
+            const SizedBox(height: AppTokens.space12),
+            InkWell(
+              onTap: onEditBreadcrumb,
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCard,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.limeBorderActive),
+                ),
+                child: Text(
+                  '↳ Last time: ${task.lastContextNote}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.caption(color: AppColors.textPrimary),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: AppTokens.space16),
           // Snooze pips + optional recurrence indicator
           Row(
