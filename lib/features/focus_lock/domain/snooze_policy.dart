@@ -28,3 +28,33 @@ class SnoozeRejectedLocked extends SnoozeDecision {
     required this.snoozeCount,
   });
 
+  final String taskId;
+  final int snoozeCount;
+}
+
+/// Outcome of completing or stopping a focus session relative to the 2-min unlock gate.
+class FocusUnlockEvaluation {
+  const FocusUnlockEvaluation({
+    required this.unlocked,
+    required this.elapsedSeconds,
+    required this.remainingSeconds,
+  });
+
+  final bool unlocked;
+  final int elapsedSeconds;
+  final int remainingSeconds;
+}
+
+/// Outcome of using the mandatory "Reschedule with a reason" escape hatch.
+class RescheduleWithReasonDecision {
+  const RescheduleWithReasonDecision({
+    required this.reason,
+    required this.previousDueAtUtc,
+    required this.newDueAtUtc,
+  });
+
+  final String reason;
+  final DateTime previousDueAtUtc;
+  final DateTime newDueAtUtc;
+}
+
