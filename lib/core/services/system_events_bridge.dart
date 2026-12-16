@@ -11,3 +11,28 @@ class MethodChannelSystemEventsBridge implements SystemEventsBridge {
     'com.lazylock/system_events',
   );
 
+  @override
+  Future<bool> isScreenInteractive() async {
+    try {
+      final result = await _channel.invokeMethod<bool>('isScreenInteractive');
+      return result ?? true;
+    } on MissingPluginException {
+      return true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  @override
+  void setTimezoneChangeHandler(Future<void> Function()? onTimezoneChanged) {
+    if (onTimezoneChanged == null) {
+      _channel.setMethodCallHandler(null);
+      return;
+    }
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onTimezoneChanged') {
+        await onTimezoneChanged();
+      }
+    });
+  }
+}
