@@ -1,9 +1,11 @@
 package com.lazylock.lazylock
 
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.PowerManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -15,7 +17,18 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+        methodChannel = channel
+
+        channel.setMethodCallHandler { call, result ->
+            if (call.method == "isScreenInteractive") {
+                val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+                result.success(pm.isInteractive && !km.isKeyguardLocked)
+            } else {
+                result.notImplemented()
+            }
+        }
 
         timezoneReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
@@ -38,6 +51,7 @@ class MainActivity : FlutterActivity() {
             }
         }
         timezoneReceiver = null
+        methodChannel?.setMethodCallHandler(null)
         methodChannel = null
         super.onDestroy()
     }
