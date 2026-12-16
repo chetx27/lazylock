@@ -271,3 +271,94 @@ class _FocusModeScreenState extends ConsumerState<FocusModeScreen> {
                     task.title,
                     textAlign: TextAlign.center,
                     maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.headline(),
+                  ),
+                  if (task.lastContextNote != null &&
+                      task.lastContextNote!.isNotEmpty) ...[
+                    const SizedBox(height: AppTokens.space12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space16,
+                        vertical: AppTokens.space12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceCardActive,
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusCard,
+                        ),
+                        border: Border.all(color: AppColors.limeBorderActive),
+                      ),
+                      child: Text(
+                        '↳ Last time: ${task.lastContextNote}',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.caption(
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const Spacer(),
+                  FilledButton(
+                    onPressed: () => _completeAndPop(task),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.lime,
+                      foregroundColor: AppColors.onLime,
+                      minimumSize: const Size.fromHeight(56),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      'DONE',
+                      style: AppTypography.bodySemiBold(color: AppColors.onLime),
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: timerState.isRunning
+                              ? () => _pauseAndMaybeBreadcrumb(task)
+                              : timerController.resumeSession,
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: AppColors.cardBorder),
+                            backgroundColor: AppColors.surfaceCard,
+                            minimumSize: const Size.fromHeight(50),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Text(
+                            timerState.isRunning ? 'PAUSE' : 'RESUME',
+                            style: AppTypography.label(
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.space12),
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () => _stopAndPop(task),
+                          style: TextButton.styleFrom(
+                            backgroundColor: AppColors.surfaceCard,
+                            minimumSize: const Size.fromHeight(50),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Text(
+                            'STOP',
+                            style: AppTypography.label(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
