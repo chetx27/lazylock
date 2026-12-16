@@ -112,3 +112,34 @@ abstract final class FocusSessionEngine {
     );
   }
 
+  static FocusTimerState pauseManual(FocusTimerState state, int nowEpochMs) {
+    if (!state.hasActiveSession || !state.isRunning) return state;
+    final total = computeElapsedSeconds(state, nowEpochMs);
+    return state.copyWith(
+      isRunning: false,
+      isPausedByAppSwitch: false,
+      accumulatedSeconds: total,
+      clearSegmentStart: true,
+      clearLeftApp: true,
+      elapsedSeconds: total,
+    );
+  }
+
+  static FocusTimerState resume(FocusTimerState state, int nowEpochMs) {
+    if (!state.hasActiveSession || state.isRunning) return state;
+    return state.copyWith(
+      isRunning: true,
+      isPausedByAppSwitch: false,
+      activeSegmentStartedAtEpochMs: nowEpochMs,
+      clearLeftApp: true,
+      elapsedSeconds: state.accumulatedSeconds,
+    );
+  }
+
+  /// Called when Flutter moves to background while screen remains interactive.
+  static FocusTimerState markLeftApp(FocusTimerState state, int nowEpochMs) {
+    if (!state.hasActiveSession || !state.isRunning) return state;
+    if (state.leftAppAtEpochMs != null) return state;
+    return state.copyWith(leftAppAtEpochMs: nowEpochMs);
+  }
+
