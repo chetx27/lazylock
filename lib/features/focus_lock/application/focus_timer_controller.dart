@@ -134,3 +134,49 @@ class FocusTimerController extends Notifier<FocusTimerState> {
       elapsedFocusSeconds: finalSeconds,
     );
 
+    final sessionId = state.sessionId!;
+    final taskId = state.taskId!;
+    final completedUnlock =
+        state.unlockCompleted || (state.wasUnlockSession && eval.unlocked);
+
+    await _db.finishFocusSession(
+      sessionId: sessionId,
+      taskId: taskId,
+      endedAtUtc: _nowUtc,
+      durationSeconds: finalSeconds,
+      completedFullUnlock: completedUnlock,
+    );
+
+    if (eval.unlocked) {
+      await _db.unlockTaskAfterFocus(taskId);
+      await ref.read(tasksControllerProvider.notifier).syncReminders();
+    }
+
+    state = const FocusTimerState.idle();
+    await _clearCheckpoint();
+    return finalSeconds;
+  }
+
+  /// Completes both the focus session AND marks the underlying task Done.
+  Future<void> completeTaskFromFocus(Task task) async {
+    await stopSession();
+    await ref.read(tasksControllerProvider.notifier).completeTask(task);
+  }
+
+  void _startTicker() {
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      unawaited(_onTick());
+    });
+  }
+
+  Future<void> _onTick() async {
+    if (!state.hasActiveSession || !state.isRunning) return;
+    final elapsed = FocusSessionEngine.computeElapsedSeconds(
+      state,
+      _nowEpochMs,
+    );
+    state = state.copyWith(elapsedSeconds: elapsed);
+    await _checkAndApplyUnlock(elapsed);
+  }
+
