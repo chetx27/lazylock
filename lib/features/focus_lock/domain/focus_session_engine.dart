@@ -32,3 +32,49 @@ class FocusTimerState {
         leftAppAtEpochMs = null,
         elapsedSeconds = 0;
 
+  final String? taskId;
+  final String? sessionId;
+  final bool isRunning;
+  final bool isPausedByAppSwitch;
+  final bool wasUnlockSession;
+  final bool unlockCompleted;
+  final int accumulatedSeconds;
+  final int? activeSegmentStartedAtEpochMs;
+  final int? leftAppAtEpochMs;
+  final int elapsedSeconds;
+
+  bool get hasActiveSession => taskId != null && sessionId != null;
+
+  FocusTimerState copyWith({
+    String? taskId,
+    String? sessionId,
+    bool? isRunning,
+    bool? isPausedByAppSwitch,
+    bool? wasUnlockSession,
+    bool? unlockCompleted,
+    int? accumulatedSeconds,
+    int? activeSegmentStartedAtEpochMs,
+    bool clearSegmentStart = false,
+    int? leftAppAtEpochMs,
+    bool clearLeftApp = false,
+    int? elapsedSeconds,
+  }) {
+    return FocusTimerState(
+      taskId: taskId ?? this.taskId,
+      sessionId: sessionId ?? this.sessionId,
+      isRunning: isRunning ?? this.isRunning,
+      isPausedByAppSwitch: isPausedByAppSwitch ?? this.isPausedByAppSwitch,
+      wasUnlockSession: wasUnlockSession ?? this.wasUnlockSession,
+      unlockCompleted: unlockCompleted ?? this.unlockCompleted,
+      accumulatedSeconds: accumulatedSeconds ?? this.accumulatedSeconds,
+      activeSegmentStartedAtEpochMs: clearSegmentStart
+          ? null
+          : (activeSegmentStartedAtEpochMs ??
+              this.activeSegmentStartedAtEpochMs),
+      leftAppAtEpochMs:
+          clearLeftApp ? null : (leftAppAtEpochMs ?? this.leftAppAtEpochMs),
+      elapsedSeconds: elapsedSeconds ?? this.elapsedSeconds,
+    );
+  }
+}
+
