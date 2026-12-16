@@ -92,3 +92,33 @@ abstract final class SnoozePolicy {
       );
     }
 
+    final baseUtc = task.dueAtUtc.toUtc().isAfter(nowUtc)
+        ? task.dueAtUtc.toUtc()
+        : nowUtc;
+    final rawNextLocal = baseUtc.add(offset).toLocal();
+    final adjustment = QuietHoursCalculator.deferIfQuiet(
+      rawNextLocal,
+      sleepStartMinutes: sleepStartMinutes,
+      sleepEndMinutes: sleepEndMinutes,
+    );
+
+    final nextCount = task.snoozeCount + 1;
+    final nowLocked = nextCount >= maxFreeSnoozes;
+
+    return SnoozeAccepted(
+      previousDueAtUtc: task.dueAtUtc.toUtc(),
+      newDueAtUtc: adjustment.fireAtLocal.toUtc(),
+      nextSnoozeCount: nextCount,
+      isNowLocked: nowLocked,
+      wasDeferredToWake: adjustment.wasDeferred,
+    );
+  }
+
+  /// Evaluates whether [elapsedFocusSeconds] satisfies the 120-second unlock gate.
+  static FocusUnlockEvaluation evaluateFocusUnlock({
+    required int elapsedFocusSeconds,
+  }) {
+    final safeElapsed = elapsedFocusSeconds < 0 ? 0 : elapsedFocusSeconds;
+    final unlocked = safeElapsed >= unlockDurationSeconds;
+    final remaining = unlocked ? 0 : (unlockDurationSeconds - safeElapsed);
+
