@@ -228,4 +228,37 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  /// Updates the "Where Was I?" context breadcrumb for a task.
+  Future<void> updateTaskContextNote({
+    required String taskId,
+    required String? note,
+    required DateTime updatedAtUtc,
+  }) async {
+    final trimmed = note?.trim();
+    await (update(tasks)..where((t) => t.id.equals(taskId))).write(
+      TasksCompanion(
+        lastContextNote:
+            Value(trimmed != null && trimmed.isNotEmpty ? trimmed : null),
+        lastContextUpdatedAtUtc: Value(updatedAtUtc.toUtc()),
+      ),
+    );
+  }
+
+  /// Persists a newly started FocusSession row.
+  Future<void> startFocusSession({
+    required String sessionId,
+    required String taskId,
+    required DateTime startedAtUtc,
+    required bool wasUnlockSession,
+  }) async {
+    await into(focusSessions).insert(
+      FocusSessionsCompanion.insert(
+        id: sessionId,
+        taskId: taskId,
+        startedAtUtc: startedAtUtc.toUtc(),
+        wasUnlockSession: Value(wasUnlockSession),
+      ),
+    );
+  }
+
 }
