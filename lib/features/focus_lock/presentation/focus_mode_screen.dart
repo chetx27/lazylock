@@ -125,3 +125,149 @@ class _FocusModeScreenState extends ConsumerState<FocusModeScreen> {
             ? LockVisualState.taskDoneBurst
             : LockVisualState.focusActive;
 
+        return Scaffold(
+          backgroundColor: AppColors.canvas,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(AppTokens.space24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Back to Home',
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.surfaceCard,
+                          side: const BorderSide(color: AppColors.cardBorder),
+                          minimumSize: const Size(44, 44),
+                        ),
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.space12),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceCard,
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusPill,
+                            ),
+                            border: Border.all(
+                              color: timerState.isRunning
+                                  ? AppColors.limeBorderActive
+                                  : AppColors.cardBorder,
+                            ),
+                          ),
+                          child: Text(
+                            timerState.isRunning
+                                ? CopyBank.focusRunning
+                                : 'Paused',
+                            textAlign: TextAlign.center,
+                            style: AppTypography.label(
+                              color: timerState.isRunning
+                                  ? AppColors.lime
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.space12),
+                      IconButton(
+                        tooltip: 'Drop Breadcrumb',
+                        onPressed: () => _promptAndSaveBreadcrumb(task),
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.surfaceCard,
+                          side: const BorderSide(color: AppColors.cardBorder),
+                          minimumSize: const Size(44, 44),
+                        ),
+                        icon: const Icon(
+                          Icons.subdirectory_arrow_right_rounded,
+                          color: AppColors.lime,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (timerState.isPausedByAppSwitch) ...[
+                    const SizedBox(height: AppTokens.space16),
+                    Container(
+                      padding: const EdgeInsets.all(AppTokens.space16),
+                      decoration: BoxDecoration(
+                        color: AppColors.sweatingSubtle,
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusCard,
+                        ),
+                        border: Border.all(
+                          color: AppColors.sweating.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.pause_circle_outline_rounded,
+                            color: AppColors.sweating,
+                          ),
+                          const SizedBox(width: AppTokens.space12),
+                          Expanded(
+                            child: Text(
+                              'Timer paused while you left. Ready to lock back in?',
+                              style: AppTypography.caption(
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: timerController.resumeSession,
+                            child: Text(
+                              'Resume',
+                              style: AppTypography.label(color: AppColors.lime),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const Spacer(),
+                  Center(
+                    child: ReactiveLockIcon(
+                      state: lockVisual,
+                      size: 132,
+                      focusProgress: progress,
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space24),
+                  Text(
+                    _formatClock(elapsed, unlocked),
+                    textAlign: TextAlign.center,
+                    style: AppTypography.mono(
+                      fontSize: 56,
+                      fontWeight: FontWeight.w700,
+                      color: unlocked ? AppColors.lime : AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space8),
+                  Text(
+                    unlocked
+                        ? 'Momentum hit. Keep going or Done?'
+                        : (timerState.wasUnlockSession
+                            ? '2-minute unlock gate · screen off stays running'
+                            : 'Lock in for 2m to build momentum'),
+                    textAlign: TextAlign.center,
+                    style: AppTypography.caption(
+                      color: unlocked
+                          ? AppColors.lime
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space24),
+                  Text(
+                    task.title,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
