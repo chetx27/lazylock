@@ -122,3 +122,34 @@ abstract final class SnoozePolicy {
     final unlocked = safeElapsed >= unlockDurationSeconds;
     final remaining = unlocked ? 0 : (unlockDurationSeconds - safeElapsed);
 
+    return FocusUnlockEvaluation(
+      unlocked: unlocked,
+      elapsedSeconds: safeElapsed,
+      remainingSeconds: remaining,
+    );
+  }
+
+  /// Mandatory escape hatch #1: always allowed even when snooze-locked.
+  /// Resets the lock and logs the reason.
+  static RescheduleWithReasonDecision rescheduleWithReason(
+    Task task, {
+    required String rawReason,
+    required DateTime newDueLocal,
+    required DateTime nowLocal,
+  }) {
+    final trimmed = rawReason.trim();
+    final safeReason = trimmed.isEmpty ? 'Rescheduled' : trimmed;
+    final clampedDueLocal = newDueLocal.isAfter(nowLocal)
+        ? newDueLocal
+        : nowLocal.add(const Duration(minutes: 15));
+
+    return RescheduleWithReasonDecision(
+      reason: safeReason,
+      previousDueAtUtc: task.dueAtUtc.toUtc(),
+      newDueAtUtc: clampedDueLocal.toUtc(),
+    );
+  }
+
+  /// Mandatory escape hatch #2: deleting a task is never blocked.
+  static bool canDeleteTask(Task task) => true;
+}
