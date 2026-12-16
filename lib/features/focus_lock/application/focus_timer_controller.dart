@@ -47,3 +47,45 @@ class FocusTimerController extends Notifier<FocusTimerState> {
       return;
     }
 
+    if (state.hasActiveSession && state.taskId != task.id) {
+      await stopSession();
+    }
+
+    final sessionId = _uuid.v4();
+    final wasUnlock = SnoozePolicy.isLocked(task);
+    final nowMs = _nowEpochMs;
+
+    await _db.startFocusSession(
+      sessionId: sessionId,
+      taskId: task.id,
+      startedAtUtc: _nowUtc,
+      wasUnlockSession: wasUnlock,
+    );
+
+    state = FocusSessionEngine.start(
+      taskId: task.id,
+      sessionId: sessionId,
+      wasUnlockSession: wasUnlock,
+      nowEpochMs: nowMs,
+    );
+
+    _startTicker();
+    unawaited(LazyHaptics.startFocus());
+    await _persistCheckpoint();
+  }
+
+  Future<void> pauseManual() async {
+    if (!state.hasActiveSession || !state.isRunning) return;
+    _ticker?.cancel();
+    state = FocusSessionEngine.pauseManual(state, _nowEpochMs);
+    await _persistCheckpoint();
+  }
+
+  Future<void> resumeSession() async {
+    if (!state.hasActiveSession || state.isRunning) return;
+    state = FocusSessionEngine.resume(state, _nowEpochMs);
+    _startTicker();
+    unawaited(LazyHaptics.startFocus());
+    await _persistCheckpoint();
+  }
+
