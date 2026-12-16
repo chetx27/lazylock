@@ -78,3 +78,37 @@ class FocusTimerState {
   }
 }
 
+abstract final class FocusSessionEngine {
+  static const int appSwitchGraceSeconds = 5;
+  static const int appSwitchGraceMs = appSwitchGraceSeconds * 1000;
+
+  static int computeElapsedSeconds(FocusTimerState state, int nowEpochMs) {
+    if (!state.hasActiveSession) return 0;
+    if (!state.isRunning || state.activeSegmentStartedAtEpochMs == null) {
+      return state.accumulatedSeconds;
+    }
+    final deltaMs = nowEpochMs - state.activeSegmentStartedAtEpochMs!;
+    final deltaSeconds = deltaMs > 0 ? deltaMs ~/ 1000 : 0;
+    return state.accumulatedSeconds + deltaSeconds;
+  }
+
+  static FocusTimerState start({
+    required String taskId,
+    required String sessionId,
+    required bool wasUnlockSession,
+    required int nowEpochMs,
+  }) {
+    return FocusTimerState(
+      taskId: taskId,
+      sessionId: sessionId,
+      isRunning: true,
+      isPausedByAppSwitch: false,
+      wasUnlockSession: wasUnlockSession,
+      unlockCompleted: false,
+      accumulatedSeconds: 0,
+      activeSegmentStartedAtEpochMs: nowEpochMs,
+      leftAppAtEpochMs: null,
+      elapsedSeconds: 0,
+    );
+  }
+
