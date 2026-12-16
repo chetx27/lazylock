@@ -86,3 +86,54 @@ class _RescheduleReasonSheetState
     );
     if (pickedDate == null || !mounted) return;
 
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_selectedDueLocal),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: AppColors.lime,
+              onPrimary: AppColors.onLime,
+              surface: AppColors.surfaceCardActive,
+              onSurface: AppColors.textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (pickedTime == null || !mounted) return;
+
+    setState(() {
+      _selectedDueLocal = DateTime(
+        pickedDate.year,
+        pickedDate.month,
+        pickedDate.day,
+        pickedTime.hour,
+        pickedTime.minute,
+      );
+    });
+  }
+
+  Future<void> _submit() async {
+    if (_isSaving || _effectiveReason.isEmpty) return;
+    setState(() => _isSaving = true);
+    await ref.read(tasksControllerProvider.notifier).rescheduleWithReason(
+          task: widget.task,
+          reason: _effectiveReason,
+          newDueLocal: _selectedDueLocal,
+        );
+    if (mounted) {
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final nowLocal = ref.read(clockServiceProvider).nowLocal();
+    final tonight = TaskNlpParser.computeTonightTarget(nowLocal);
+    final tomorrow = TaskNlpParser.computeTomorrowTarget(nowLocal);
+    final canSubmit = _effectiveReason.isNotEmpty && !_isSaving;
+
