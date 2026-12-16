@@ -327,13 +327,14 @@ class NotificationService {
             rawLocal,
             settings,
           );
+          final nextSnoozeCount = task.snoozeCount + 1;
           await db.snoozeTask(
             logId: const Uuid().v4(),
             taskId: task.id,
             previousDueAtUtc: task.dueAtUtc,
             newDueAtUtc: adjusted.fireAtLocal.toUtc(),
-            nextSnoozeCount: task.snoozeCount + 1,
-            isLocked: false,
+            nextSnoozeCount: nextSnoozeCount,
+            isLocked: nextSnoozeCount >= 3,
             loggedAtUtc: nowUtc,
           );
         }
