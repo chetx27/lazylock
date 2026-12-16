@@ -58,3 +58,37 @@ class RescheduleWithReasonDecision {
   final DateTime newDueAtUtc;
 }
 
+/// Explicit finite state machine governing LazyLock's 3-snooze lock & escape hatches.
+abstract final class SnoozePolicy {
+  static const int maxFreeSnoozes = 3;
+  static const int unlockDurationSeconds = 120;
+
+  static const List<String> presetReasons = [
+    'Exam clash',
+    'Underestimated time',
+    'Blocked / waiting',
+    'Low energy',
+  ];
+
+  static bool isLocked(Task task) {
+    return task.isSnoozeLocked || task.snoozeCount >= maxFreeSnoozes;
+  }
+
+  static bool canSnooze(Task task) => !isLocked(task);
+
+  /// Evaluates a snooze attempt. Rejects if already locked (`snoozeCount >= 3`),
+  /// otherwise pushes due time forward (respecting Quiet Hours) and locks on #3.
+  static SnoozeDecision attemptSnooze(
+    Task task, {
+    required DateTime nowUtc,
+    Duration offset = const Duration(minutes: 30),
+    int sleepStartMinutes = 1410,
+    int sleepEndMinutes = 450,
+  }) {
+    if (isLocked(task)) {
+      return SnoozeRejectedLocked(
+        taskId: task.id,
+        snoozeCount: task.snoozeCount,
+      );
+    }
+
