@@ -143,3 +143,37 @@ abstract final class FocusSessionEngine {
     return state.copyWith(leftAppAtEpochMs: nowEpochMs);
   }
 
+  /// Called when user returns to LazyLock. Enforces the 5-second grace window.
+  static FocusTimerState handleAppResumed(
+    FocusTimerState state,
+    int nowEpochMs,
+  ) {
+    if (!state.hasActiveSession) return state;
+    final leftAt = state.leftAppAtEpochMs;
+    if (leftAt == null) {
+      final elapsed = computeElapsedSeconds(state, nowEpochMs);
+      return state.copyWith(elapsedSeconds: elapsed);
+    }
+
+    final awayMs = nowEpochMs - leftAt;
+    if (awayMs <= appSwitchGraceMs) {
+      final elapsed = computeElapsedSeconds(state, nowEpochMs);
+      return state.copyWith(
+        clearLeftApp: true,
+        elapsedSeconds: elapsed,
+      );
+    }
+
+    // Exceeded 5-second grace window -> pause fairly at leftAt + 5s.
+    final fairStopEpochMs = leftAt + appSwitchGraceMs;
+    final total = computeElapsedSeconds(state, fairStopEpochMs);
+    return state.copyWith(
+      isRunning: false,
+      isPausedByAppSwitch: true,
+      accumulatedSeconds: total,
+      clearSegmentStart: true,
+      clearLeftApp: true,
+      elapsedSeconds: total,
+    );
+  }
+}
