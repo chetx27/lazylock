@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lazylock/core/database/app_database.dart';
+import 'package:lazylock/core/database/tables/snooze_logs_table.dart';
 import 'package:lazylock/core/database/tables/tasks_table.dart';
 
 void main() {
@@ -72,5 +73,62 @@ void main() {
     final logs = await db.select(db.snoozeLogs).get();
     expect(logs.length, 1);
     expect(logs.first.taskId, 't2');
+  });
+
+  test('unlockTaskAfterFocus, rescheduleWithReason, contextNote, and focusSession persist cleanly', () async {
+    final now = DateTime.utc(2026, 12, 16, 15, 0);
+    await db.insertTask(
+      TasksCompanion.insert(
+        id: 't3',
+        title: 'Push GitHub PR',
+        kind: const Value(TaskKind.gitProject),
+        dueAtUtc: now,
+        snoozeCount: const Value(3),
+        isSnoozeLocked: const Value(true),
+        createdAtUtc: now,
+      ),
+    );
+
+    await db.startFocusSession(
+      sessionId: 'fs1',
+      taskId: 't3',
+      startedAtUtc: now,
+      wasUnlockSession: true,
+    );
+    await db.finishFocusSession(
+      sessionId: 'fs1',
+      taskId: 't3',
+      endedAtUtc: now.add(const Duration(seconds: 125)),
+      durationSeconds: 125,
+      completedFullUnlock: true,
+    );
+    await db.unlockTaskAfterFocus('t3');
+    await db.updateTaskContextNote(
+      taskId: 't3',
+      note: 'Fixing DP base case on line 42',
+      updatedAtUtc: now.add(const Duration(minutes: 3)),
+    );
+
+    var task = (await db.getTaskById('t3'))!;
+    expect(task.snoozeCount, 0);
+    expect(task.isSnoozeLocked, isFalse);
+    expect(task.actualMinutes, 2);
+    expect(task.lastContextNote, 'Fixing DP base case on line 42');
+
+    final newDue = now.add(const Duration(hours: 6));
+    await db.rescheduleTaskWithReason(
+      logId: 'log2',
+      taskId: 't3',
+      reason: 'Exam clash',
+      previousDueAtUtc: task.dueAtUtc,
+      newDueAtUtc: newDue,
+      loggedAtUtc: now.add(const Duration(minutes: 4)),
+    );
+
+    task = (await db.getTaskById('t3'))!;
+    expect(task.dueAtUtc.toUtc(), newDue);
+    final logs = await db.select(db.snoozeLogs).get();
+    expect(logs.single.actionType, SnoozeActionType.rescheduleWithReason);
+    expect(logs.single.reason, 'Exam clash');
   });
 }
