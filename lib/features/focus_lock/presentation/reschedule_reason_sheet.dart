@@ -137,3 +137,157 @@ class _RescheduleReasonSheetState
     final tomorrow = TaskNlpParser.computeTomorrowTarget(nowLocal);
     final canSubmit = _effectiveReason.isNotEmpty && !_isSaving;
 
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppTokens.space20,
+          AppTokens.space12,
+          AppTokens.space20,
+          bottomInset + AppTokens.space20,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.cardBorder,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space16),
+            Text('Reschedule with a reason', style: AppTypography.headline()),
+            const SizedBox(height: 4),
+            Text(
+              'Zero guilt — name what blocked it, unlock snoozes, and pick a real time.',
+              style: AppTypography.caption(),
+            ),
+            const SizedBox(height: AppTokens.space16),
+            Wrap(
+              spacing: AppTokens.space8,
+              runSpacing: AppTokens.space8,
+              children: [
+                for (final reason in SnoozePolicy.presetReasons)
+                  ChoiceChip(
+                    selected: _selectedChip == reason,
+                    onSelected: (_) {
+                      unawaited(LazyHaptics.chipLockedIn());
+                      setState(() => _selectedChip = reason);
+                    },
+                    selectedColor: AppColors.limeSubtle,
+                    backgroundColor: AppColors.surfaceCardActive,
+                    side: BorderSide(
+                      color: _selectedChip == reason
+                          ? AppColors.limeBorderActive
+                          : AppColors.cardBorder,
+                    ),
+                    shape: const StadiumBorder(),
+                    label: Text(
+                      reason,
+                      style: AppTypography.caption(
+                        color: _selectedChip == reason
+                            ? AppColors.lime
+                            : AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppTokens.space12),
+            TextField(
+              controller: _customController,
+              style: AppTypography.body(),
+              cursorColor: AppColors.lime,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Or add a 1-line note...',
+                hintStyle: AppTypography.body(color: AppColors.textTertiary),
+                filled: true,
+                fillColor: AppColors.surfaceCardActive,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space16,
+                  vertical: 14,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+                  borderSide: const BorderSide(color: AppColors.limeBorderActive),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space16),
+            Text(
+              'Move to:',
+              style: AppTypography.label(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: AppTokens.space8),
+            Wrap(
+              spacing: AppTokens.space8,
+              runSpacing: AppTokens.space8,
+              children: [
+                _TargetPill(
+                  label: 'Tonight',
+                  selected: _selectedDueLocal == tonight,
+                  onTap: () {
+                    unawaited(LazyHaptics.chipLockedIn());
+                    setState(() => _selectedDueLocal = tonight);
+                  },
+                ),
+                _TargetPill(
+                  label: 'Tomorrow 9 AM',
+                  selected: _selectedDueLocal == tomorrow,
+                  onTap: () {
+                    unawaited(LazyHaptics.chipLockedIn());
+                    setState(() => _selectedDueLocal = tomorrow);
+                  },
+                ),
+                _TargetPill(
+                  label: 'Pick time',
+                  selected:
+                      _selectedDueLocal != tonight &&
+                      _selectedDueLocal != tomorrow,
+                  onTap: _pickCustomDateTime,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTokens.space12),
+            Text(
+              'New time: ${DateFormatters.formatDayAndTime(_selectedDueLocal, nowLocal)}',
+              style: AppTypography.mono(fontSize: 12, color: AppColors.lime),
+            ),
+            const SizedBox(height: AppTokens.space20),
+            FilledButton(
+              onPressed: canSubmit ? _submit : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.lime,
+                foregroundColor: AppColors.onLime,
+                disabledBackgroundColor: AppColors.surfaceCardActive,
+                disabledForegroundColor: AppColors.textTertiary,
+                minimumSize: const Size.fromHeight(52),
+                shape: const StadiumBorder(),
+              ),
+              child: Text(
+                'Unlock & Reschedule',
+                style: AppTypography.bodySemiBold(
+                  color: canSubmit ? AppColors.onLime : AppColors.textTertiary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
