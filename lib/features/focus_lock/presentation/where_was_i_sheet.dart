@@ -65,3 +65,21 @@ class _WhereWasISheetState extends State<WhereWasISheet> {
     super.dispose();
   }
 
+  void _applyStarter(String starter) {
+    unawaited(LazyHaptics.chipLockedIn());
+    _controller.value = TextEditingValue(
+      text: starter,
+      selection: TextSelection.collapsed(offset: starter.length),
+    );
+    setState(() {});
+  }
+
+  void _save() {
+    final trimmed = _controller.text.trim();
+    Navigator.of(context).pop(trimmed.isEmpty ? null : trimmed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
