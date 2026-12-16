@@ -83,3 +83,127 @@ class _WhereWasISheetState extends State<WhereWasISheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppTokens.space20,
+          AppTokens.space12,
+          AppTokens.space20,
+          bottomInset + AppTokens.space20,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.cardBorder,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space16),
+            Text(
+              'Where did you leave off?',
+              style: AppTypography.headline(),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${CopyBank.whereWasIPrompt} (${widget.taskTitle})',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.caption(),
+            ),
+            const SizedBox(height: AppTokens.space16),
+            Wrap(
+              spacing: AppTokens.space8,
+              runSpacing: AppTokens.space8,
+              children: [
+                for (final chip in _starterChips)
+                  ActionChip(
+                    onPressed: () => _applyStarter(chip),
+                    backgroundColor: AppColors.surfaceCardActive,
+                    side: const BorderSide(color: AppColors.cardBorder),
+                    shape: const StadiumBorder(),
+                    label: Text(
+                      chip.trim(),
+                      style: AppTypography.caption(color: AppColors.textPrimary),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppTokens.space12),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              style: AppTypography.body(),
+              cursorColor: AppColors.lime,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'e.g. Fixing DP base case on line 42',
+                hintStyle: AppTypography.body(color: AppColors.textTertiary),
+                filled: true,
+                fillColor: AppColors.surfaceCardActive,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space16,
+                  vertical: 14,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+                  borderSide: const BorderSide(color: AppColors.limeBorderActive),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space16),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(null),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(72, AppTokens.minTouchTarget),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    'Skip',
+                    style: AppTypography.body(color: AppColors.textSecondary),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space12),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _save,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.lime,
+                      foregroundColor: AppColors.onLime,
+                      minimumSize: const Size.fromHeight(
+                        AppTokens.minTouchTarget,
+                      ),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      'Save Breadcrumb',
+                      style: AppTypography.bodySemiBold(color: AppColors.onLime),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
