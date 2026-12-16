@@ -1,15 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lazylock/app/theme/app_colors.dart';
 import 'package:lazylock/app/theme/app_theme.dart';
 import 'package:lazylock/app/theme/app_typography.dart';
 import 'package:lazylock/app/widgets/reactive_lock_icon.dart';
 import 'package:lazylock/core/database/app_database.dart';
+import 'package:lazylock/core/services/notification_service.dart';
 import 'package:lazylock/core/utils/copy_bank.dart';
-import 'package:lazylock/core/utils/haptics.dart';
+import 'package:lazylock/features/focus_lock/application/focus_timer_controller.dart';
+import 'package:lazylock/features/focus_lock/domain/snooze_policy.dart';
+import 'package:lazylock/features/focus_lock/presentation/focus_mode_screen.dart';
+import 'package:lazylock/features/focus_lock/presentation/reschedule_reason_sheet.dart';
+import 'package:lazylock/features/focus_lock/presentation/where_was_i_sheet.dart';
 import 'package:lazylock/features/home/application/tasks_controller.dart';
 import 'package:lazylock/features/home/domain/now_ranker.dart';
 import 'package:lazylock/features/home/presentation/widgets/exact_alarm_banner.dart';
@@ -30,20 +34,33 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with WidgetsBindingObserver {
-  static const MethodChannel _systemEventsChannel = MethodChannel(
-    'com.lazylock/system_events',
-  );
+  StreamSubscription<NotificationActionEvent>? _notifSub;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _systemEventsChannel.setMethodCallHandler((call) async {
-      if (call.method == 'onTimezoneChanged' && mounted) {
-        ref.invalidate(clockTickProvider);
-        await ref.read(tasksControllerProvider.notifier).syncReminders();
+
+    final bridge = ref.read(systemEventsBridgeProvider);
+    bridge.setTimezoneChangeHandler(() async {
+      if (!mounted) return;
+      ref.invalidate(clockTickProvider);
+      await ref.read(tasksControllerProvider.notifier).syncReminders();
+    });
+
+    _notifSub =
+        ref.read(notificationServiceProvider).actionStream.listen((event) async {
+      if (event.actionId == NotificationService.actionUnlock ||
+          event.actionId == null) {
+        final taskId = event.payload?.taskId;
+        if (taskId == null || !mounted) return;
+        final task = await ref.read(appDatabaseProvider).getTaskById(taskId);
+        if (task != null && mounted) {
+          await FocusModeScreen.open(context, task);
+        }
       }
     });
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         unawaited(ref.read(tasksControllerProvider.notifier).syncReminders());
@@ -53,16 +70,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   void dispose() {
-    _systemEventsChannel.setMethodCallHandler(null);
+    _notifSub?.cancel();
+    ref.read(systemEventsBridgeProvider).setTimezoneChangeHandler(null);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      unawaited(
+        ref.read(focusTimerControllerProvider.notifier).onAppBackgrounded(),
+      );
+    } else if (state == AppLifecycleState.resumed) {
       ref.invalidate(permissionStatusProvider);
       ref.invalidate(clockTickProvider);
+      unawaited(ref.read(focusTimerControllerProvider.notifier).onAppResumed());
       unawaited(ref.read(tasksControllerProvider.notifier).syncReminders());
     }
   }
@@ -75,12 +99,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
+  Future<void> _editBreadcrumb(Task task) async {
+    final note = await WhereWasISheet.show(
+      context,
+      taskTitle: task.title,
+      initialNote: task.lastContextNote,
+    );
+    if (note != null && mounted) {
+      await ref
+          .read(tasksControllerProvider.notifier)
+          .saveContextBreadcrumb(task: task, note: note);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final bucketsAsync = ref.watch(homeBucketsProvider);
-    final lockState = ref.watch(lockVisualStateProvider);
+    final transientLockState = ref.watch(lockVisualStateProvider);
+    final focusState = ref.watch(focusTimerControllerProvider);
     final permissionSnapshot = ref.watch(permissionStatusProvider).valueOrNull;
     final nowLocal = ref.watch(clockServiceProvider).nowLocal();
+
+    final effectiveLockState = focusState.hasActiveSession
+        ? LockVisualState.focusActive
+        : transientLockState;
+    final focusProgress = focusState.hasActiveSession
+        ? (focusState.elapsedSeconds / SnoozePolicy.unlockDurationSeconds)
+            .clamp(0.0, 1.0)
+        : 0.0;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -109,7 +155,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         AppTokens.space20,
                       ),
                       child: _TopBar(
-                        lockState: lockState,
+                        lockState: effectiveLockState,
+                        focusProgress: focusProgress,
                         onOpenSettings: () => SettingsSheet.show(context),
                       ),
                     ),
@@ -170,7 +217,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         context: context,
                         buckets: buckets,
                         nowLocal: nowLocal,
-                        lockState: lockState,
+                        lockState: effectiveLockState,
+                        activeElapsedSeconds: focusState.hasActiveSession
+                            ? focusState.elapsedSeconds
+                            : null,
                       ),
                     ),
                   ),
@@ -200,6 +250,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     required HomeTaskBuckets buckets,
     required DateTime nowLocal,
     required LockVisualState lockState,
+    required int? activeElapsedSeconds,
   }) {
     if (buckets.isEmpty) {
       return SliverFillRemaining(
@@ -219,13 +270,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           NowHeroCard(
             rankedTask: buckets.nowTask!,
             nowLocal: nowLocal,
-            onStart: () {
-              unawaited(LazyHaptics.startFocus());
-              _showToast(
-                context,
-                CopyBank.focusRunning,
-              );
-            },
+            activeElapsedSeconds: buckets.nowTask!.isActiveFocus
+                ? activeElapsedSeconds
+                : null,
+            onStart: () => FocusModeScreen.open(
+              context,
+              buckets.nowTask!.task,
+            ),
             onDone: () => _completeWithUndo(
               context,
               buckets.nowTask!.task,
@@ -234,6 +285,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               context,
               buckets.nowTask!.task,
             ),
+            onLockedSnoozeTap: () async {
+              await controller.snoozeTask(buckets.nowTask!.task);
+              if (!context.mounted) return;
+              _showToast(context, CopyBank.snoozeLocked);
+            },
+            onRescheduleWithReason: () => RescheduleReasonSheet.show(
+              context,
+              buckets.nowTask!.task,
+            ),
+            onDelete: () => _deleteWithUndo(
+              context,
+              buckets.nowTask!.task,
+            ),
+            onEditBreadcrumb: () => _editBreadcrumb(buckets.nowTask!.task),
           ),
           const SizedBox(height: AppTokens.space24),
         ],
@@ -322,10 +387,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     BuildContext context,
     Task task,
   ) async {
-    final nextCount =
+    final decision =
         await ref.read(tasksControllerProvider.notifier).snoozeTask(task);
     if (!context.mounted) return;
-    _showToast(context, CopyBank.snoozeToast(nextCount));
+    switch (decision) {
+      case SnoozeAccepted(:final nextSnoozeCount):
+        _showToast(context, CopyBank.snoozeToast(nextSnoozeCount));
+      case SnoozeRejectedLocked():
+        _showToast(context, CopyBank.snoozeLocked);
+    }
   }
 
   void _showToast(BuildContext context, String message) {
@@ -343,17 +413,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.lockState,
+    required this.focusProgress,
     required this.onOpenSettings,
   });
 
   final LockVisualState lockState;
+  final double focusProgress;
   final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        ReactiveLockIcon(state: lockState, size: 30),
+        ReactiveLockIcon(
+          state: lockState,
+          size: 30,
+          focusProgress: focusProgress,
+        ),
         const SizedBox(width: AppTokens.space12),
         Text(
           'LAZYLOCK',
