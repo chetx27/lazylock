@@ -68,6 +68,7 @@ final homeBucketsProvider = Provider<AsyncValue<HomeTaskBuckets>>((ref) {
     (tasks) => NowRanker.rankAndBucket(
       activeTasks: tasks,
       nowUtc: tickUtc,
+      activeFocusTaskId: activeFocusTaskId,
       promotedTaskId: promotedId,
     ),
   );
@@ -128,9 +129,7 @@ class TasksController extends Notifier<void> {
     if (event.actionId == NotificationService.actionMarkDone) {
       await completeTask(task);
     } else if (event.actionId == NotificationService.actionSnooze30m) {
-      if (task.snoozeCount < 3 && !task.isSnoozeLocked) {
-        await snoozeTask(task);
-      }
+      await snoozeTask(task);
     }
   }
 
@@ -192,7 +191,9 @@ class TasksController extends Notifier<void> {
     await syncReminders();
   }
 
-  Future<int> snoozeTask(
+  /// Evaluates SnoozePolicy FSM. Returns [SnoozeDecision] so UI can render
+  /// either the push toast or locked resistance feedback.
+  Future<SnoozeDecision> snoozeTask(
     Task task, {
     Duration offset = const Duration(minutes: 30),
   }) async {
