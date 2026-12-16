@@ -261,4 +261,33 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Completes a FocusSession row and accumulates actualMinutes onto the task.
+  Future<void> finishFocusSession({
+    required String sessionId,
+    required String taskId,
+    required DateTime endedAtUtc,
+    required int durationSeconds,
+    required bool completedFullUnlock,
+  }) async {
+    await transaction(() async {
+      await (update(focusSessions)..where((s) => s.id.equals(sessionId)))
+          .write(
+        FocusSessionsCompanion(
+          endedAtUtc: Value(endedAtUtc.toUtc()),
+          durationSeconds: Value(durationSeconds),
+          completedFullUnlock: Value(completedFullUnlock),
+        ),
+      );
+
+      final task = await getTaskById(taskId);
+      if (task != null && durationSeconds >= 30) {
+        final addedMinutes = (durationSeconds / 60).round().clamp(1, 720);
+        await (update(tasks)..where((t) => t.id.equals(taskId))).write(
+          TasksCompanion(
+            actualMinutes: Value(task.actualMinutes + addedMinutes),
+          ),
+        );
+      }
+    });
+  }
 }
