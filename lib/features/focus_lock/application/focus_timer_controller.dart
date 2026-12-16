@@ -180,3 +180,47 @@ class FocusTimerController extends Notifier<FocusTimerState> {
     await _checkAndApplyUnlock(elapsed);
   }
 
+  Future<void> _checkAndApplyUnlock(int elapsedSeconds) async {
+    if (state.unlockCompleted) return;
+    final eval = SnoozePolicy.evaluateFocusUnlock(
+      elapsedFocusSeconds: elapsedSeconds,
+    );
+    if (!eval.unlocked) return;
+
+    state = state.copyWith(unlockCompleted: true);
+    await _persistCheckpoint();
+
+    final taskId = state.taskId;
+    if (taskId != null) {
+      await _db.unlockTaskAfterFocus(taskId);
+      await ref.read(tasksControllerProvider.notifier).syncReminders();
+    }
+
+    ref
+        .read(lockVisualStateProvider.notifier)
+        .triggerPulse(LockVisualState.taskDoneBurst);
+    unawaited(LazyHaptics.unlockCelebration());
+  }
+
+  Future<void> _persistCheckpoint() async {
+    if (!state.hasActiveSession) {
+      await _clearCheckpoint();
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _checkpointKey,
+      jsonEncode({
+        'taskId': state.taskId,
+        'sessionId': state.sessionId,
+        'isRunning': state.isRunning,
+        'isPausedByAppSwitch': state.isPausedByAppSwitch,
+        'wasUnlockSession': state.wasUnlockSession,
+        'unlockCompleted': state.unlockCompleted,
+        'accumulatedSeconds': state.accumulatedSeconds,
+        'activeSegmentStartedAtEpochMs': state.activeSegmentStartedAtEpochMs,
+        'leftAppAtEpochMs': state.leftAppAtEpochMs,
+      }),
+    );
+  }
+
