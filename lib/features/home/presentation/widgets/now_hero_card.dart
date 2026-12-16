@@ -241,7 +241,10 @@ class NowHeroCard extends StatelessWidget {
           // Snooze pips + optional recurrence indicator
           Row(
             children: [
-              _SnoozePips(snoozeCount: task.snoozeCount),
+              _SnoozePips(
+                snoozeCount: task.snoozeCount,
+                isLocked: isLocked,
+              ),
               if (task.recurrenceRule != null) ...[
                 const SizedBox(width: AppTokens.space12),
                 Text(
@@ -266,7 +269,9 @@ class NowHeroCard extends StatelessWidget {
                     shape: const StadiumBorder(),
                   ),
                   child: Text(
-                    'START',
+                    isFocusActive && activeElapsedSeconds != null
+                        ? 'FOCUS ${_formatMiniTimer(activeElapsedSeconds!)}'
+                        : 'START',
                     style: AppTypography.bodySemiBold(color: AppColors.onLime),
                   ),
                 ),
@@ -292,22 +297,76 @@ class NowHeroCard extends StatelessWidget {
               const SizedBox(width: AppTokens.space8),
               Expanded(
                 flex: 4,
-                child: TextButton(
-                  onPressed: onSnooze,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary,
-                    backgroundColor: AppColors.surfaceCard,
-                    minimumSize: const Size.fromHeight(52),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    'SNOOZE',
-                    style: AppTypography.label(color: AppColors.textSecondary),
-                  ),
-                ),
+                child: isLocked
+                    ? TextButton(
+                        onPressed: onLockedSnoozeTap,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.sweating,
+                          backgroundColor: AppColors.sweatingSubtle,
+                          side: BorderSide(
+                            color: AppColors.sweating.withValues(alpha: 0.45),
+                          ),
+                          minimumSize: const Size.fromHeight(52),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(
+                          '🔒 2:00',
+                          style: AppTypography.mono(
+                            fontSize: 11,
+                            color: AppColors.sweating,
+                          ),
+                        ),
+                      )
+                    : TextButton(
+                        onPressed: onSnooze,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.textSecondary,
+                          backgroundColor: AppColors.surfaceCard,
+                          minimumSize: const Size.fromHeight(52),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(
+                          'SNOOZE',
+                          style: AppTypography.label(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
               ),
             ],
           ),
+          // Mandatory Escape Hatches when Snooze is Locked (Zero Trap Guarantee)
+          if (isLocked) ...[
+            const SizedBox(height: AppTokens.space12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  onPressed: onRescheduleWithReason,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 36),
+                  ),
+                  child: Text(
+                    'Reschedule with a reason',
+                    style: AppTypography.caption(color: AppColors.textSecondary),
+                  ),
+                ),
+                TextButton(
+                  onPressed: onDelete,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 36),
+                  ),
+                  child: Text(
+                    'Delete',
+                    style: AppTypography.caption(color: AppColors.textTertiary),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -315,9 +374,13 @@ class NowHeroCard extends StatelessWidget {
 }
 
 class _SnoozePips extends StatelessWidget {
-  const _SnoozePips({required this.snoozeCount});
+  const _SnoozePips({
+    required this.snoozeCount,
+    required this.isLocked,
+  });
 
   final int snoozeCount;
+  final bool isLocked;
 
   @override
   Widget build(BuildContext context) {
@@ -332,15 +395,19 @@ class _SnoozePips extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: i < filledCount
-                  ? (filledCount >= 2
-                      ? AppColors.sweating
-                      : AppColors.textPrimary)
+                  ? (isLocked
+                      ? AppColors.deepFried
+                      : (filledCount >= 2
+                          ? AppColors.sweating
+                          : AppColors.textPrimary))
                   : Colors.transparent,
               border: Border.all(
                 color: i < filledCount
-                    ? (filledCount >= 2
-                        ? AppColors.sweating
-                        : AppColors.textPrimary)
+                    ? (isLocked
+                        ? AppColors.deepFried
+                        : (filledCount >= 2
+                            ? AppColors.sweating
+                            : AppColors.textPrimary))
                     : AppColors.textTertiary,
                 width: 1.4,
               ),
@@ -350,10 +417,12 @@ class _SnoozePips extends StatelessWidget {
         ],
         const SizedBox(width: 8),
         Text(
-          snoozeCount == 0
-              ? 'Fresh'
-              : 'Snoozed $snoozeCount/3',
-          style: AppTypography.caption(color: AppColors.textSecondary),
+          isLocked
+              ? 'Locked (3/3) · 2m focus to unlock'
+              : (snoozeCount == 0 ? 'Fresh' : 'Snoozed $snoozeCount/3'),
+          style: AppTypography.caption(
+            color: isLocked ? AppColors.sweating : AppColors.textSecondary,
+          ),
         ),
       ],
     );
