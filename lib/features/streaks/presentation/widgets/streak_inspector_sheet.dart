@@ -98,3 +98,100 @@ class StreakInspectorSheet extends ConsumerWidget {
         ? 'Uses LeetCode public GraphQL (00:00 UTC reset). Unofficial endpoint — if rate-limited, mark done manually.'
         : 'Uses GitHub public events with ETag/304 caching (local midnight reset). Private-repo pushes or API delays (~5m) may not appear immediately.';
 
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppTokens.space20,
+          AppTokens.space12,
+          AppTokens.space20,
+          AppTokens.space24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.cardBorder,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space20),
+            Tactile3dCard(
+              borderRadius: AppTokens.radiusHero - 4,
+              borderColor:
+                  isVerified ? AppColors.limeBorderActive : AppColors.cardBorder,
+              glowColor: accent,
+              glowOpacity: isVerified ? 0.25 : 0.14,
+              maxTiltRadians: 0.075,
+              padding: const EdgeInsets.all(AppTokens.space20),
+              child: Row(
+                children: [
+                  StreakRing3d(
+                    progress: isVerified ? 1.0 : (1.0 - elapsedFraction),
+                    accentColor: accent,
+                    centerLabel: isVerified
+                        ? (isLeetCode ? 'AC' : '✓')
+                        : (isLeetCode ? 'LC' : 'GH'),
+                    isVerified: isVerified,
+                    size: 72,
+                  ),
+                  const SizedBox(width: AppTokens.space16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isLeetCode ? 'LEETCODE · UTC' : 'GITHUB · LOCAL',
+                          style: AppTypography.mono(
+                            fontSize: 11,
+                            color: accent,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          headline,
+                          style: AppTypography.title(),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '$checkedAgo · $resetLabel',
+                          style: AppTypography.mono(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (cache?.lastSubmissionSummary != null &&
+                cache!.lastSubmissionSummary!.isNotEmpty) ...[
+              const SizedBox(height: AppTokens.space12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space16,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCardActive,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: Text(
+                  cache.lastSubmissionSummary!,
+                  style: AppTypography.caption(color: AppColors.textPrimary),
+                ),
+              ),
+            ],
+            if (cache?.lastError != null && !isVerified) ...[
+              const SizedBox(height: AppTokens.space12),
+              Container(
+                padding: const EdgeInsets.all(AppTokens.space12),
+                decoration: BoxDecoration(
