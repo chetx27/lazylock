@@ -14,6 +14,7 @@ import 'package:lazylock/features/focus_lock/application/focus_timer_controller.
 import 'package:lazylock/features/focus_lock/domain/snooze_policy.dart';
 import 'package:lazylock/features/home/domain/now_ranker.dart';
 import 'package:lazylock/features/quick_add/domain/task_nlp_parser.dart';
+import 'package:lazylock/features/streaks/application/streak_controller.dart';
 import 'package:uuid/uuid.dart';
 
 final clockServiceProvider = Provider<ClockService>(
@@ -63,6 +64,7 @@ final homeBucketsProvider = Provider<AsyncValue<HomeTaskBuckets>>((ref) {
   final activeFocusTaskId = ref.watch(
     focusTimerControllerProvider.select((s) => s.taskId),
   );
+  final streaks = ref.watch(streakVerificationStateProvider);
 
   return tasksAsync.whenData(
     (tasks) => NowRanker.rankAndBucket(
@@ -70,6 +72,8 @@ final homeBucketsProvider = Provider<AsyncValue<HomeTaskBuckets>>((ref) {
       nowUtc: tickUtc,
       activeFocusTaskId: activeFocusTaskId,
       promotedTaskId: promotedId,
+      leetcodeCompletedToday: streaks.leetcodeCompletedToday,
+      githubCompletedToday: streaks.githubCompletedToday,
     ),
   );
 });
@@ -306,10 +310,13 @@ class TasksController extends Notifier<void> {
     try {
       final activeTasks = await _db.getActiveTasks();
       final settings = await _db.getUserSettings();
+      final streaks = ref.read(streakVerificationStateProvider);
       final plan = ReminderScheduler.buildPlan(
         activeTasks: activeTasks,
         settings: settings,
         nowLocal: _clock.nowLocal(),
+        leetcodeCompletedToday: streaks.leetcodeCompletedToday,
+        githubCompletedToday: streaks.githubCompletedToday,
       );
       await _notifications.syncPlan(plan);
     } catch (_) {
