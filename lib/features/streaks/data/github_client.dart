@@ -76,3 +76,38 @@ class GitHubClient {
           continue;
         }
 
+        if (response.statusCode != 200) {
+          return StreakCheckError(
+            'GitHub returned HTTP ${response.statusCode}. Mark done manually.',
+          );
+        }
+
+        return _parseEventsResponse(
+          response.body,
+          nowLocal: nowLocal,
+          etag: response.headers['etag'],
+        );
+      } on TimeoutException {
+        if (attempt < maxRetries) {
+          await _delayFn(Duration(milliseconds: 400 * (attempt + 1)));
+          continue;
+        }
+        return const StreakCheckError(
+          'GitHub timed out (8s). Mark done manually if pushed.',
+        );
+      } on SocketException {
+        return const StreakCheckError(
+          'Offline — could not reach GitHub. Mark done manually.',
+        );
+      } catch (_) {
+        return const StreakCheckError(
+          'Could not parse GitHub events. Mark done manually.',
+        );
+      }
+    }
+
+    return const StreakCheckError(
+      'GitHub check unavailable. Mark done manually.',
+    );
+  }
+
