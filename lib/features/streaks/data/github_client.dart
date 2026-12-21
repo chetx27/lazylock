@@ -111,3 +111,47 @@ class GitHubClient {
     );
   }
 
+  StreakCheckResult _parseEventsResponse(
+    String rawBody, {
+    required DateTime nowLocal,
+    required String? etag,
+  }) {
+    final decoded = jsonDecode(rawBody);
+    if (decoded is! List) {
+      return const StreakCheckError('Unexpected GitHub events payload.');
+    }
+
+    for (final event in decoded) {
+      if (event is! Map<String, dynamic>) continue;
+      if (event['type'] != 'PushEvent') continue;
+
+      final createdRaw = event['created_at'] as String?;
+      if (createdRaw == null) continue;
+      final createdUtc = DateTime.tryParse(createdRaw)?.toUtc();
+      if (createdUtc == null) continue;
+
+      if (StreakResetCalculator.isGitHubEventToday(
+        eventCreatedAtUtc: createdUtc,
+        nowLocal: nowLocal,
+      )) {
+        final repoMap = event['repo'];
+        final repoName = repoMap is Map<String, dynamic>
+            ? repoMap['name'] as String?
+            : null;
+        return StreakCheckSuccess(
+          isCompletedToday: true,
+          etag: etag,
+          summary: repoName != null && repoName.isNotEmpty
+              ? 'Pushed to $repoName'
+              : 'Push verified today',
+        );
+      }
+    }
+
+    return StreakCheckSuccess(
+      isCompletedToday: false,
+      etag: etag,
+      summary: 'No public push yet today',
+    );
+  }
+}
