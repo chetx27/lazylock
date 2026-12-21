@@ -5,8 +5,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:lazylock/core/database/app_database.dart';
+import 'package:lazylock/core/database/tables/streak_cache_table.dart';
 import 'package:lazylock/core/services/quiet_hours_calculator.dart';
 import 'package:lazylock/core/services/reminder_scheduler.dart';
+import 'package:lazylock/features/streaks/domain/streak_reset_calculator.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:uuid/uuid.dart';
@@ -293,10 +295,34 @@ class NotificationService {
   Future<void> syncFromDatabase(AppDatabase db) async {
     final activeTasks = await db.getActiveTasks();
     final settings = await db.getUserSettings();
+    final nowLocal = DateTime.now();
+    final nowUtc = nowLocal.toUtc();
+
+    final lcCache = await db.getStreakCache(StreakProvider.leetcode);
+    final ghCache = await db.getStreakCache(StreakProvider.github);
+    final lcDone = lcCache != null &&
+        lcCache.isCompletedToday &&
+        StreakResetCalculator.isVerifiedWithinCurrentDay(
+          provider: StreakProvider.leetcode,
+          lastVerifiedAtUtc: lcCache.lastVerifiedAtUtc,
+          nowUtc: nowUtc,
+          nowLocal: nowLocal,
+        );
+    final ghDone = ghCache != null &&
+        ghCache.isCompletedToday &&
+        StreakResetCalculator.isVerifiedWithinCurrentDay(
+          provider: StreakProvider.github,
+          lastVerifiedAtUtc: ghCache.lastVerifiedAtUtc,
+          nowUtc: nowUtc,
+          nowLocal: nowLocal,
+        );
+
     final plan = ReminderScheduler.buildPlan(
       activeTasks: activeTasks,
       settings: settings,
-      nowLocal: DateTime.now(),
+      nowLocal: nowLocal,
+      leetcodeCompletedToday: lcDone,
+      githubCompletedToday: ghDone,
     );
     await syncPlan(plan);
   }
