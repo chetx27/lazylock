@@ -24,6 +24,8 @@ import 'package:lazylock/features/home/presentation/widgets/overdue_drawer.dart'
 import 'package:lazylock/features/quick_add/domain/task_nlp_parser.dart';
 import 'package:lazylock/features/quick_add/presentation/quick_add_sheet.dart';
 import 'package:lazylock/features/settings/presentation/settings_sheet.dart';
+import 'package:lazylock/features/streaks/application/streak_controller.dart';
+import 'package:lazylock/features/streaks/presentation/widgets/streak_orbit_strip.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -64,8 +66,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         unawaited(ref.read(tasksControllerProvider.notifier).syncReminders());
+        unawaited(_syncStreaksAndToast(force: false));
       }
     });
+  }
+
+  Future<void> _syncStreaksAndToast({required bool force}) async {
+    final msgs = await ref
+        .read(streakControllerProvider.notifier)
+        .syncAll(force: force);
+    if (!mounted || msgs.isEmpty) return;
+    _showToast(context, msgs.join(' · '));
   }
 
   @override
@@ -88,6 +99,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ref.invalidate(clockTickProvider);
       unawaited(ref.read(focusTimerControllerProvider.notifier).onAppResumed());
       unawaited(ref.read(tasksControllerProvider.notifier).syncReminders());
+      unawaited(_syncStreaksAndToast(force: false));
     }
   }
 
@@ -139,6 +151,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               onRefresh: () async {
                 ref.invalidate(clockTickProvider);
                 ref.invalidate(permissionStatusProvider);
+                await _syncStreaksAndToast(force: true);
                 await ref
                     .read(tasksControllerProvider.notifier)
                     .syncReminders();
@@ -152,12 +165,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         AppTokens.space20,
                         AppTokens.space12,
                         AppTokens.space20,
-                        AppTokens.space20,
+                        AppTokens.space16,
                       ),
                       child: _TopBar(
                         lockState: effectiveLockState,
                         focusProgress: focusProgress,
                         onOpenSettings: () => SettingsSheet.show(context),
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTokens.space20,
+                        0,
+                        AppTokens.space20,
+                        AppTokens.space16,
+                      ),
+                      child: StreakOrbitStrip(
+                        onEditUsernames: () => SettingsSheet.show(context),
                       ),
                     ),
                   ),
