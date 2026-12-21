@@ -119,3 +119,65 @@ class _StreakRing3dPainter extends CustomPainter {
     ).createShader(Rect.fromCircle(center: center, radius: radius));
     canvas.drawCircle(center, radius - stroke * 0.35, Paint()..shader = discGradient);
 
+    // Outer recessed track ring
+    final trackPaint = Paint()
+      ..color = AppColors.streakTrack
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    // Inner specular shadow lip
+    final lipPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.06)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawCircle(center, radius - stroke / 2, lipPaint);
+
+    // Active sweep arc
+    final sweepAngle = 2 * math.pi * (isVerified ? 1.0 : progress);
+    if (sweepAngle > 0.02) {
+      final arcPaint = Paint()
+        ..color = accentColor
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = stroke;
+      canvas.drawArc(rect, -math.pi / 2, sweepAngle, false, arcPaint);
+
+      // Thin white specular rim along active arc for 3D glass depth
+      final highlightPaint = Paint()
+        ..color = Colors.white.withValues(alpha: 0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = stroke * 0.28;
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        sweepAngle,
+        false,
+        highlightPaint,
+      );
+
+      // Glowing tip bead when countdown is active
+      if (!isVerified) {
+        final endAngle = -math.pi / 2 + sweepAngle;
+        final tip = Offset(
+          center.dx + math.cos(endAngle) * radius,
+          center.dy + math.sin(endAngle) * radius,
+        );
+        canvas.drawCircle(
+          tip,
+          stroke * 0.42,
+          Paint()..color = Colors.white.withValues(alpha: 0.85),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _StreakRing3dPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.accentColor != accentColor ||
+        oldDelegate.isVerified != isVerified ||
+        oldDelegate.pulse != pulse;
+  }
+}
