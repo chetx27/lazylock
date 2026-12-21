@@ -165,3 +165,107 @@ class _StreakOrbitCard extends StatelessWidget {
             ? AppColors.cooked.withValues(alpha: 0.45)
             : AppColors.cardBorder);
 
+    return Tactile3dCard(
+      onTap: onTap,
+      borderRadius: AppTokens.radiusCard,
+      borderColor: borderColor,
+      glowColor: isVerifiedToday ? AppColors.lime : accent,
+      glowOpacity: isVerifiedToday
+          ? 0.22
+          : (hasUsername && remaining <= const Duration(hours: 4) ? 0.14 : 0.0),
+      maxTiltRadians: 0.095,
+      padding: const EdgeInsets.all(AppTokens.space12 + 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                label,
+                style: AppTypography.label(
+                  color: isVerifiedToday
+                      ? AppColors.lime
+                      : AppColors.textSecondary,
+                ).copyWith(fontSize: 10.5, letterSpacing: 0.8),
+              ),
+              const Spacer(),
+              if (isSyncing && hasUsername)
+                const SizedBox(
+                  width: 10,
+                  height: 10,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.5,
+                    color: AppColors.lime,
+                  ),
+                )
+              else
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: cache?.lastError != null && !isVerifiedToday
+                        ? AppColors.deepFried
+                        : accent,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space12),
+          Row(
+            children: [
+              StreakRing3d(
+                progress: isVerifiedToday ? 1.0 : (1.0 - elapsedFraction),
+                accentColor: isVerifiedToday ? AppColors.lime : accent,
+                centerLabel: badgeCode,
+                isVerified: isVerifiedToday,
+                size: 46,
+              ),
+              const SizedBox(width: AppTokens.space12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      primaryStatus,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.title(
+                        color: isVerifiedToday
+                            ? AppColors.lime
+                            : AppColors.textPrimary,
+                      ).copyWith(fontSize: 16),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      cache?.lastError != null && !isVerifiedToday
+                          ? 'Tap to fallback'
+                          : (hasUsername ? '@$username' : 'Zero-auth'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption(
+                        color: cache?.lastError != null && !isVerifiedToday
+                            ? AppColors.deepFried
+                            : AppColors.textTertiary,
+                      ).copyWith(fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space12 - 2),
+          Text(
+            footerText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.mono(
+              fontSize: 10.5,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
