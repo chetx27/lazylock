@@ -126,3 +126,42 @@ query recentAcSubmissions($username: String!, $limit: Int!) {
       );
     }
 
+    final list = data['recentAcSubmissionList'];
+    if (list == null) {
+      return const StreakCheckSuccess(
+        isCompletedToday: false,
+        summary: 'No recent AC submissions found',
+      );
+    }
+    if (list is! List) {
+      return const StreakCheckError('Unexpected submissions format.');
+    }
+
+    for (final item in list) {
+      if (item is! Map<String, dynamic>) continue;
+      final rawTs = item['timestamp'];
+      final tsSeconds = rawTs is int
+          ? rawTs
+          : int.tryParse(rawTs?.toString() ?? '');
+      if (tsSeconds == null) continue;
+
+      if (StreakResetCalculator.isLeetCodeSubmissionToday(
+        unixSeconds: tsSeconds,
+        nowUtc: nowUtc,
+      )) {
+        final title = item['title'] as String?;
+        return StreakCheckSuccess(
+          isCompletedToday: true,
+          summary: title != null && title.isNotEmpty
+              ? 'AC: $title'
+              : 'AC verified today',
+        );
+      }
+    }
+
+    return const StreakCheckSuccess(
+      isCompletedToday: false,
+      summary: 'No AC yet today (UTC)',
+    );
+  }
+}
