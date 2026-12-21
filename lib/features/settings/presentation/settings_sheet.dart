@@ -454,6 +454,79 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
   }
 }
 
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        title,
+        style: AppTypography.label(color: AppColors.textSecondary)
+            .copyWith(fontSize: 11, letterSpacing: 0.9),
+      ),
+    );
+  }
+}
+
+class _HandleField extends StatelessWidget {
+  const _HandleField({
+    required this.controller,
+    required this.label,
+    required this.hint,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      style: AppTypography.mono(fontSize: 14),
+      cursorColor: AppColors.lime,
+      autocorrect: false,
+      enableSuggestions: false,
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: AppTypography.caption(),
+        hintText: hint,
+        hintStyle: AppTypography.mono(
+          fontSize: 13,
+          color: AppColors.textTertiary,
+        ),
+        prefixText: '@',
+        prefixStyle: AppTypography.mono(
+          fontSize: 14,
+          color: AppColors.lime,
+        ),
+        filled: true,
+        fillColor: AppColors.surfaceCard,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space16,
+          vertical: 12,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.cardBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.cardBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.limeBorderActive),
+        ),
+      ),
+    );
+  }
+}
+
 class _SettingsGroup extends StatelessWidget {
   const _SettingsGroup({required this.children});
 
