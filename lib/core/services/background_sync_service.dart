@@ -35,8 +35,112 @@ void backgroundSyncCallbackDispatcher() {
   });
 }
 
+Future<void> _runBackgroundStreakSync(AppDatabase db) async {
+  final settings = await db.getUserSettings();
+  final nowLocal = DateTime.now();
+  final nowUtc = nowLocal.toUtc();
+
+  // Only poll public streak APIs during waking hours to save battery.
+  if (QuietHoursCalculator.isInsideQuietHours(
+    nowLocal,
+    sleepStartMinutes: settings.sleepStartMinutesFromMidnight,
+    sleepEndMinutes: settings.sleepEndMinutesFromMidnight,
+  )) {
+    return;
+  }
+
+  final endOfTodayUtc =
+      DateTime(nowLocal.year, nowLocal.month, nowLocal.day, 23, 59, 59)
+          .toUtc();
+  final httpClient = http.Client();
+  try {
+    final lcUser = StreakResetCalculator.normalizeUsername(
+      settings.leetcodeUsername,
+    );
+    if (lcUser != null) {
+      final result = await LeetCodeClient(httpClient: httpClient).checkTodayAc(
+        username: lcUser,
+        nowUtc: nowUtc,
+      );
+      if (result is StreakCheckSuccess) {
+        await db.upsertStreakCache(
+          StreakCacheTableCompanion(
+            provider: const Value(StreakProvider.leetcode),
+            username: Value(lcUser),
+            isCompletedToday: Value(result.isCompletedToday),
+            lastVerifiedAtUtc: Value(nowUtc),
+            lastError: const Value(null),
+            lastSubmissionSummary: Value(result.summary),
+          ),
+        );
+        if (result.isCompletedToday) {
+          await db.completeActiveTasksByKind(
+            kind: TaskKind.leetcode,
+            completedAtUtc: nowUtc,
+            endOfTodayUtc: endOfTodayUtc,
+          );
+        }
+      }
+    }
+
+    final ghUser = StreakResetCalculator.normalizeUsername(
+      settings.githubUsername,
+    );
+    if (ghUser != null) {
+      final existing = await db.getStreakCache(StreakProvider.github);
+      final sameDay = existing != null &&
+          existing.username == ghUser &&
+          StreakResetCalculator.isVerifiedWithinCurrentDay(
+            provider: StreakProvider.github,
+            lastVerifiedAtUtc: existing.lastVerifiedAtUtc,
+            nowUtc: nowUtc,
+            nowLocal: nowLocal,
+          );
+      final result = await GitHubClient(httpClient: httpClient).checkTodayPush(
+        username: ghUser,
+        nowLocal: nowLocal,
+        previousEtag: sameDay ? existing.lastEtag : null,
+      );
+      if (result is StreakCheckSuccess) {
+        await db.upsertStreakCache(
+          StreakCacheTableCompanion(
+            provider: const Value(StreakProvider.github),
+            username: Value(ghUser),
+            isCompletedToday: Value(result.isCompletedToday),
+            lastVerifiedAtUtc: Value(nowUtc),
+            lastEtag: Value(result.etag),
+            lastError: const Value(null),
+            lastSubmissionSummary: Value(result.summary),
+          ),
+        );
+        if (result.isCompletedToday) {
+          await db.completeActiveTasksByKind(
+            kind: TaskKind.gitProject,
+            completedAtUtc: nowUtc,
+            endOfTodayUtc: endOfTodayUtc,
+          );
+        }
+      } else if (result is StreakCheckNotModified) {
+        await db.upsertStreakCache(
+          StreakCacheTableCompanion(
+            provider: const Value(StreakProvider.github),
+            username: Value(ghUser),
+            isCompletedToday: Value(existing?.isCompletedToday ?? false),
+            lastVerifiedAtUtc: Value(nowUtc),
+            lastEtag: Value(result.etag ?? existing?.lastEtag),
+            lastError: const Value(null),
+            lastSubmissionSummary: Value(existing?.lastSubmissionSummary),
+          ),
+        );
+      }
+    }
+  } finally {
+    httpClient.close();
+  }
+}
+
 /// Registers periodic WorkManager recovery so reminders survive Doze,
-/// package updates, and timezone changes even if the app stays closed.
+/// package updates, and timezone changes, plus 2-hour waking-hours streak sync.
 abstract final class BackgroundSyncService {
   static Future<void> initialize() async {
     await Workmanager().initialize(backgroundSyncCallbackDispatcher);
@@ -44,6 +148,12 @@ abstract final class BackgroundSyncService {
       kPeriodicReminderSyncTask,
       kPeriodicReminderSyncTask,
       frequency: const Duration(hours: 4),
+    );
+    await Workmanager().registerPeriodicTask(
+      kPeriodicStreakSyncTask,
+      kPeriodicStreakSyncTask,
+      frequency: const Duration(hours: 2),
+      constraints: Constraints(networkType: NetworkType.connected),
     );
   }
 }
