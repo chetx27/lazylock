@@ -72,3 +72,78 @@ final streakVerificationStateProvider =
   final lc = caches[StreakProvider.leetcode];
   final gh = caches[StreakProvider.github];
 
+  final lcValid = lc != null &&
+      lc.isCompletedToday &&
+      StreakResetCalculator.isVerifiedWithinCurrentDay(
+        provider: StreakProvider.leetcode,
+        lastVerifiedAtUtc: lc.lastVerifiedAtUtc,
+        nowUtc: tickUtc,
+        nowLocal: nowLocal,
+      );
+
+  final ghValid = gh != null &&
+      gh.isCompletedToday &&
+      StreakResetCalculator.isVerifiedWithinCurrentDay(
+        provider: StreakProvider.github,
+        lastVerifiedAtUtc: gh.lastVerifiedAtUtc,
+        nowUtc: tickUtc,
+        nowLocal: nowLocal,
+      );
+
+  return StreakVerificationSummary(
+    leetcodeCompletedToday: lcValid,
+    githubCompletedToday: ghValid,
+  );
+});
+
+final streakControllerProvider =
+    NotifierProvider<StreakController, StreakSyncOutcome>(
+  StreakController.new,
+);
+
+class StreakController extends Notifier<StreakSyncOutcome> {
+  @override
+  StreakSyncOutcome build() => const StreakSyncOutcome.idle();
+
+  AppDatabase get _db => ref.read(appDatabaseProvider);
+  LeetCodeClient get _lcClient => ref.read(leetCodeClientProvider);
+  GitHubClient get _ghClient => ref.read(gitHubClientProvider);
+
+  /// Syncs LeetCode and GitHub streaks (throttled to max once every 10 mins
+  /// unless [force] is true). Auto-completes matching tasks on verification.
+  Future<List<String>> syncAll({bool force = false}) async {
+    if (state.isSyncing) return const [];
+    state = const StreakSyncOutcome(isSyncing: true);
+
+    final messages = <String>[];
+    try {
+      final settings = await _db.getUserSettings();
+      final nowLocal = ref.read(clockServiceProvider).nowLocal();
+      final nowUtc = nowLocal.toUtc();
+
+      final results = await Future.wait<String?>([
+        _syncLeetCode(
+          username: settings.leetcodeUsername,
+          nowUtc: nowUtc,
+          nowLocal: nowLocal,
+          force: force,
+        ),
+        _syncGitHub(
+          username: settings.githubUsername,
+          nowUtc: nowUtc,
+          nowLocal: nowLocal,
+          force: force,
+        ),
+      ]);
+
+      for (final msg in results) {
+        if (msg != null) messages.add(msg);
+      }
+
+      if (messages.isNotEmpty) {
+        ref
+            .read(lockVisualStateProvider.notifier)
+            .triggerPulse(LockVisualState.taskDoneBurst);
+        unawaited(LazyHaptics.unlockCelebration());
+      }
+
