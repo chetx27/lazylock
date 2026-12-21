@@ -120,3 +120,34 @@ abstract final class StreakResetCalculator {
     return mins == 0 ? '${hours}h' : '${hours}h ${mins}m';
   }
 
+  /// Formats cache recency (e.g. `"Checked 4m ago"`).
+  static String formatCheckedAgo({
+    required DateTime? lastVerifiedAtUtc,
+    required DateTime nowUtc,
+  }) {
+    if (lastVerifiedAtUtc == null) return 'Not checked yet';
+    final diff = nowUtc.toUtc().difference(lastVerifiedAtUtc.toUtc());
+    if (diff.inSeconds < 60) return 'Checked just now';
+    if (diff.inMinutes < 60) return 'Checked ${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return 'Checked ${diff.inHours}h ago';
+    return 'Checked ${diff.inDays}d ago';
+  }
+
+  /// Throttles automatic foreground syncs to max once per [minInterval].
+  static bool shouldSyncNow({
+    required DateTime? lastVerifiedAtUtc,
+    required DateTime nowUtc,
+    Duration minInterval = defaultSyncThrottle,
+  }) {
+    if (lastVerifiedAtUtc == null) return true;
+    final elapsed = nowUtc.toUtc().difference(lastVerifiedAtUtc.toUtc());
+    return elapsed.isNegative || elapsed >= minInterval;
+  }
+
+  /// Strips leading `@` and whitespace from user-entered public handles.
+  static String? normalizeUsername(String? raw) {
+    if (raw == null) return null;
+    final cleaned = raw.trim().replaceFirst(RegExp(r'^@+'), '').trim();
+    return cleaned.isEmpty ? null : cleaned;
+  }
+}
