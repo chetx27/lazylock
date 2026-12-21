@@ -147,3 +147,78 @@ class StreakController extends Notifier<StreakSyncOutcome> {
         unawaited(LazyHaptics.unlockCelebration());
       }
 
+      await ref.read(tasksControllerProvider.notifier).syncReminders();
+      return messages;
+    } finally {
+      state = StreakSyncOutcome(
+        isSyncing: false,
+        autoCompletedMessages: messages,
+      );
+    }
+  }
+
+  /// Syncs a single provider immediately from the Streak Inspector sheet.
+  Future<String?> syncSingle(StreakProvider provider) async {
+    final settings = await _db.getUserSettings();
+    final nowLocal = ref.read(clockServiceProvider).nowLocal();
+    final nowUtc = nowLocal.toUtc();
+
+    final msg = switch (provider) {
+      StreakProvider.leetcode => await _syncLeetCode(
+          username: settings.leetcodeUsername,
+          nowUtc: nowUtc,
+          nowLocal: nowLocal,
+          force: true,
+        ),
+      StreakProvider.github => await _syncGitHub(
+          username: settings.githubUsername,
+          nowUtc: nowUtc,
+          nowLocal: nowLocal,
+          force: true,
+        ),
+    };
+
+    if (msg != null) {
+      ref
+          .read(lockVisualStateProvider.notifier)
+          .triggerPulse(LockVisualState.taskDoneBurst);
+      unawaited(LazyHaptics.unlockCelebration());
+    }
+    await ref.read(tasksControllerProvider.notifier).syncReminders();
+    return msg;
+  }
+
+  /// Zero-friction manual fallback when unofficial APIs rate-limit or lag.
+  Future<String> markManualDone(StreakProvider provider) async {
+    final settings = await _db.getUserSettings();
+    final nowLocal = ref.read(clockServiceProvider).nowLocal();
+    final nowUtc = nowLocal.toUtc();
+    final username = switch (provider) {
+      StreakProvider.leetcode =>
+        StreakResetCalculator.normalizeUsername(settings.leetcodeUsername) ??
+            'manual',
+      StreakProvider.github =>
+        StreakResetCalculator.normalizeUsername(settings.githubUsername) ??
+            'manual',
+    };
+
+    final existing = await _db.getStreakCache(provider);
+    await _db.upsertStreakCache(
+      StreakCacheTableCompanion(
+        provider: Value(provider),
+        username: Value(username),
+        isCompletedToday: const Value(true),
+        lastVerifiedAtUtc: Value(nowUtc),
+        lastEtag: Value(existing?.lastEtag),
+        lastError: const Value(null),
+        lastSubmissionSummary: const Value('Marked done manually'),
+      ),
+    );
+
+    await _autoCompleteTasks(provider, nowUtc, nowLocal);
+    ref
+        .read(lockVisualStateProvider.notifier)
+        .triggerPulse(LockVisualState.taskDoneBurst);
+    unawaited(LazyHaptics.taskDone());
+    await ref.read(tasksControllerProvider.notifier).syncReminders();
+
