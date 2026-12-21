@@ -82,3 +82,41 @@ abstract final class StreakResetCalculator {
     return raw.isNegative ? Duration.zero : raw;
   }
 
+  /// Fraction [0.0..1.0] of the current streak day already elapsed.
+  static double elapsedDayFraction({
+    required StreakProvider provider,
+    required DateTime nowUtc,
+    required DateTime nowLocal,
+  }) {
+    const totalSeconds = 86400.0;
+    final remaining = timeUntilReset(
+      provider: provider,
+      nowUtc: nowUtc,
+      nowLocal: nowLocal,
+    ).inSeconds.toDouble();
+    final elapsed = (totalSeconds - remaining).clamp(0.0, totalSeconds);
+    return elapsed / totalSeconds;
+  }
+
+  /// Formats reset timestamp in the user's local clock (e.g. `"Resets at 5:30 AM"`).
+  static String formatResetLabel({
+    required StreakProvider provider,
+    required DateTime nowUtc,
+    required DateTime nowLocal,
+  }) {
+    final resetLocal = switch (provider) {
+      StreakProvider.leetcode => nextLeetCodeResetUtc(nowUtc).toLocal(),
+      StreakProvider.github => nextGitHubResetLocal(nowLocal),
+    };
+    return 'Resets at ${DateFormatters.formatTime12h(resetLocal)}';
+  }
+
+  /// Compact countdown label for the 3D streak ring (e.g. `"2h 14m"`, `"42m"`).
+  static String formatCountdown(Duration remaining) {
+    if (remaining.inSeconds < 60) return '<1m';
+    if (remaining.inMinutes < 60) return '${remaining.inMinutes}m';
+    final hours = remaining.inHours;
+    final mins = remaining.inMinutes % 60;
+    return mins == 0 ? '${hours}h' : '${hours}h ${mins}m';
+  }
+
