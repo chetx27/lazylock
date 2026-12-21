@@ -84,3 +84,22 @@ class _Tactile3dCardState extends State<Tactile3dCard>
     final rotY = _tilt.dx * widget.maxTiltRadians;
     final scale = _pressed ? 0.988 : 1.0;
 
+    final matrix = Matrix4.identity()
+      ..setEntry(3, 2, widget.perspective)
+      ..rotateX(rotX)
+      ..rotateY(rotY)
+      ..scale(scale, scale, 1.0);
+
+    final shadowOffset = Offset(-_tilt.dx * 10.0, 12.0 - _tilt.dy * 6.0);
+    final sheenAlignment = Alignment(_tilt.dx * 0.9, _tilt.dy * 0.9);
+    final glow = widget.glowColor;
+    final isInteracting = _tilt.distance > 0.02 || _pressed;
+
+    return RepaintBoundary(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = Size(
+            constraints.maxWidth.isFinite ? constraints.maxWidth : 280,
+            constraints.maxHeight.isFinite ? constraints.maxHeight : 160,
+          );
+
