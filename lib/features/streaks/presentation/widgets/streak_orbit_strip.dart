@@ -90,3 +90,78 @@ class _StreakOrbitCard extends StatelessWidget {
     required this.onTap,
   });
 
+  final StreakProvider provider;
+  final String label;
+  final String badgeCode;
+  final String? username;
+  final StreakCache? cache;
+  final bool isVerifiedToday;
+  final bool isSyncing;
+  final DateTime nowUtc;
+  final DateTime nowLocal;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasUsername = StreakResetCalculator.normalizeUsername(username) != null;
+    final remaining = StreakResetCalculator.timeUntilReset(
+      provider: provider,
+      nowUtc: nowUtc,
+      nowLocal: nowLocal,
+    );
+    final elapsedFraction = StreakResetCalculator.elapsedDayFraction(
+      provider: provider,
+      nowUtc: nowUtc,
+      nowLocal: nowLocal,
+    );
+
+    final Color accent;
+    final String primaryStatus;
+    final String footerText;
+
+    if (isVerifiedToday) {
+      accent = AppColors.lime;
+      primaryStatus = 'Safe';
+      footerText = StreakResetCalculator.formatCheckedAgo(
+        lastVerifiedAtUtc: cache?.lastVerifiedAtUtc,
+        nowUtc: nowUtc,
+      );
+    } else if (!hasUsername) {
+      accent = AppColors.textTertiary;
+      primaryStatus = 'Link user';
+      footerText = StreakResetCalculator.formatResetLabel(
+        provider: provider,
+        nowUtc: nowUtc,
+        nowLocal: nowLocal,
+      );
+    } else if (remaining <= const Duration(hours: 2)) {
+      accent = AppColors.cooked;
+      primaryStatus = StreakResetCalculator.formatCountdown(remaining);
+      footerText = StreakResetCalculator.formatResetLabel(
+        provider: provider,
+        nowUtc: nowUtc,
+        nowLocal: nowLocal,
+      );
+    } else if (remaining <= const Duration(hours: 4)) {
+      accent = AppColors.sweating;
+      primaryStatus = StreakResetCalculator.formatCountdown(remaining);
+      footerText = StreakResetCalculator.formatResetLabel(
+        provider: provider,
+        nowUtc: nowUtc,
+        nowLocal: nowLocal,
+      );
+    } else {
+      accent = AppColors.textSecondary;
+      primaryStatus = StreakResetCalculator.formatCountdown(remaining);
+      footerText = StreakResetCalculator.formatCheckedAgo(
+        lastVerifiedAtUtc: cache?.lastVerifiedAtUtc,
+        nowUtc: nowUtc,
+      );
+    }
+
+    final borderColor = isVerifiedToday
+        ? AppColors.limeBorderActive
+        : (remaining <= const Duration(hours: 2) && hasUsername
+            ? AppColors.cooked.withValues(alpha: 0.45)
+            : AppColors.cardBorder);
+
