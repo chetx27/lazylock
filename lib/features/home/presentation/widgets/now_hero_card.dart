@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lazylock/app/theme/app_colors.dart';
 import 'package:lazylock/app/theme/app_theme.dart';
 import 'package:lazylock/app/theme/app_typography.dart';
+import 'package:lazylock/app/widgets/tactile_3d_card.dart';
 import 'package:lazylock/core/database/tables/tasks_table.dart';
 import 'package:lazylock/core/utils/date_formatters.dart';
 import 'package:lazylock/features/focus_lock/domain/snooze_policy.dart';
@@ -59,19 +60,20 @@ class NowHeroCard extends StatelessWidget {
         ? AppColors.cooked.withValues(alpha: 0.4)
         : AppColors.cardBorder;
 
-    return Container(
-      width: double.infinity,
+    return Tactile3dCard(
+      borderRadius: AppTokens.radiusHero,
+      borderColor: isFocusActive
+          ? AppColors.limeBorderActive
+          : (isOverdue
+              ? AppColors.cooked.withValues(alpha: 0.35)
+              : AppColors.cardBorder),
+      borderWidth: 1.2,
+      glowColor: isFocusActive
+          ? AppColors.lime
+          : (isOverdue ? AppColors.cooked : AppColors.textPrimary),
+      glowOpacity: isFocusActive ? 0.24 : (isOverdue ? 0.14 : 0.0),
+      maxTiltRadians: 0.055,
       padding: const EdgeInsets.all(AppTokens.space24),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCardActive,
-        borderRadius: BorderRadius.circular(AppTokens.radiusHero),
-        border: Border.all(
-          color: isFocusActive
-              ? AppColors.limeBorderActive
-              : AppColors.cardBorder,
-          width: 1.2,
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
