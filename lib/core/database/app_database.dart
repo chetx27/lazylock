@@ -290,4 +290,22 @@ class AppDatabase extends _$AppDatabase {
       }
     });
   }
+
+  /// Watches all cached streak provider states.
+  Stream<List<StreakCache>> watchStreakCaches() {
+    return select(streakCacheTable).watch();
+  }
+
+  /// Fetches cached state for a single streak provider.
+  Future<StreakCache?> getStreakCache(StreakProvider provider) {
+    return (select(streakCacheTable)
+          ..where((s) => s.provider.equalsValue(provider)))
+        .getSingleOrNull();
+  }
+
+  /// Inserts or replaces a streak cache entry.
+  Future<void> upsertStreakCache(StreakCacheTableCompanion entry) async {
+    await into(streakCacheTable).insertOnConflictUpdate(entry);
+  }
+
 }
