@@ -60,3 +60,25 @@ abstract final class StreakResetCalculator {
     if (lastVerifiedAtUtc == null) return false;
     final verifiedUtc = lastVerifiedAtUtc.toUtc();
 
+    return switch (provider) {
+      StreakProvider.leetcode =>
+        !verifiedUtc.isBefore(startOfLeetCodeDayUtc(nowUtc)) &&
+            verifiedUtc.isBefore(nextLeetCodeResetUtc(nowUtc)),
+      StreakProvider.github =>
+        DateFormatters.isSameCalendarDay(verifiedUtc.toLocal(), nowLocal),
+    };
+  }
+
+  /// Time remaining until the next daily reset for [provider].
+  static Duration timeUntilReset({
+    required StreakProvider provider,
+    required DateTime nowUtc,
+    required DateTime nowLocal,
+  }) {
+    final raw = switch (provider) {
+      StreakProvider.leetcode => nextLeetCodeResetUtc(nowUtc).difference(nowUtc.toUtc()),
+      StreakProvider.github => nextGitHubResetLocal(nowLocal).difference(nowLocal),
+    };
+    return raw.isNegative ? Duration.zero : raw;
+  }
+
