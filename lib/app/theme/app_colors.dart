@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
 
-/// OLED dark-neutral palette with single Electric Lime accent discipline.
+/// OLED dark-neutral palette with single Electric Lime accent discipline
+/// and physical bevel/specular tokens for tactile 3D surfaces.
 abstract final class AppColors {
   static const Color canvas = Color(0xFF09090B);
   static const Color surfaceCard = Color(0xFF131317);
   static const Color surfaceCardActive = Color(0xFF18181D);
   static const Color cardBorder = Color(0xFF27272F);
+
+  // Tactile 3D anodized gradient & glass specular tokens
+  static const Color surfaceElevatedTop = Color(0xFF1F1F27);
+  static const Color surfaceElevatedBottom = Color(0xFF111115);
+  static const Color specularRim = Color(0x24FFFFFF);
+  static const Color specularSheen = Color(0x18FFFFFF);
+  static const Color limeSheen = Color(0x20CCFF00);
+  static const Color deepShadow = Color(0xC2000000);
+  static const Color streakTrack = Color(0xFF22222B);
 
   static const Color lime = Color(0xFFCCFF00);
   static const Color limeBorderActive = Color(0x59CCFF00); // 35% opacity
