@@ -368,3 +368,78 @@ class StreakController extends Notifier<StreakSyncOutcome> {
           : null,
     );
 
+    switch (result) {
+      case StreakCheckNotModified(:final etag):
+        await _db.upsertStreakCache(
+          StreakCacheTableCompanion(
+            provider: const Value(StreakProvider.github),
+            username: Value(normalized),
+            isCompletedToday: Value(existing?.isCompletedToday ?? false),
+            lastVerifiedAtUtc: Value(nowUtc),
+            lastEtag: Value(etag ?? existing?.lastEtag),
+            lastError: const Value(null),
+            lastSubmissionSummary: Value(existing?.lastSubmissionSummary),
+          ),
+        );
+        return null;
+      case StreakCheckSuccess():
+        final alreadyVerifiedToday =
+            sameDayCache && (existing.isCompletedToday);
+        await _db.upsertStreakCache(
+          StreakCacheTableCompanion(
+            provider: const Value(StreakProvider.github),
+            username: Value(normalized),
+            isCompletedToday: Value(result.isCompletedToday),
+            lastVerifiedAtUtc: Value(nowUtc),
+            lastEtag: Value(result.etag),
+            lastError: const Value(null),
+            lastSubmissionSummary: Value(result.summary),
+          ),
+        );
+        if (result.isCompletedToday) {
+          final completedTitles = await _autoCompleteTasks(
+            StreakProvider.github,
+            nowUtc,
+            nowLocal,
+          );
+          if (!alreadyVerifiedToday || completedTitles.isNotEmpty) {
+            return CopyBank.githubAutoDone;
+          }
+        }
+        return null;
+      case StreakCheckRateLimited(:final message):
+      case StreakCheckError(:final message):
+        await _db.upsertStreakCache(
+          StreakCacheTableCompanion(
+            provider: const Value(StreakProvider.github),
+            username: Value(normalized),
+            isCompletedToday: Value(existing?.isCompletedToday ?? false),
+            lastVerifiedAtUtc: Value(existing?.lastVerifiedAtUtc ?? nowUtc),
+            lastEtag: Value(existing?.lastEtag),
+            lastError: Value(message),
+            lastSubmissionSummary: Value(existing?.lastSubmissionSummary),
+          ),
+        );
+        return null;
+    }
+  }
+
+  Future<List<String>> _autoCompleteTasks(
+    StreakProvider provider,
+    DateTime nowUtc,
+    DateTime nowLocal,
+  ) {
+    final endOfTodayUtc =
+        DateTime(nowLocal.year, nowLocal.month, nowLocal.day, 23, 59, 59)
+            .toUtc();
+    final kind = provider == StreakProvider.leetcode
+        ? TaskKind.leetcode
+        : TaskKind.gitProject;
+
+    return _db.completeActiveTasksByKind(
+      kind: kind,
+      completedAtUtc: nowUtc,
+      endOfTodayUtc: endOfTodayUtc,
+    );
+  }
+}
