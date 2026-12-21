@@ -222,3 +222,61 @@ class StreakController extends Notifier<StreakSyncOutcome> {
     unawaited(LazyHaptics.taskDone());
     await ref.read(tasksControllerProvider.notifier).syncReminders();
 
+    return provider == StreakProvider.leetcode
+        ? CopyBank.leetcodeAutoDone
+        : CopyBank.githubAutoDone;
+  }
+
+  /// Saves public usernames only (zero passwords/tokens/OAuth), clears stale
+  /// cache if a handle changed, and runs a forced sync.
+  Future<List<String>> saveUsernames({
+    String? leetcodeUsername,
+    String? githubUsername,
+  }) async {
+    final current = await _db.getUserSettings();
+    final normLc = StreakResetCalculator.normalizeUsername(leetcodeUsername);
+    final normGh = StreakResetCalculator.normalizeUsername(githubUsername);
+
+    await _db.updateUserSettings(
+      UserSettingsTableCompanion(
+        leetcodeUsername: Value(normLc),
+        githubUsername: Value(normGh),
+      ),
+    );
+
+    if (normLc != current.leetcodeUsername) {
+      await _db.clearStreakCache(StreakProvider.leetcode);
+    }
+    if (normGh != current.githubUsername) {
+      await _db.clearStreakCache(StreakProvider.github);
+    }
+
+    unawaited(LazyHaptics.chipLockedIn());
+    return syncAll(force: true);
+  }
+
+  Future<String?> _syncLeetCode({
+    required String? username,
+    required DateTime nowUtc,
+    required DateTime nowLocal,
+    required bool force,
+  }) async {
+    final normalized = StreakResetCalculator.normalizeUsername(username);
+    if (normalized == null) return null;
+
+    final existing = await _db.getStreakCache(StreakProvider.leetcode);
+    if (!force &&
+        existing != null &&
+        existing.username == normalized &&
+        !StreakResetCalculator.shouldSyncNow(
+          lastVerifiedAtUtc: existing.lastVerifiedAtUtc,
+          nowUtc: nowUtc,
+        )) {
+      return null;
+    }
+
+    final result = await _lcClient.checkTodayAc(
+      username: normalized,
+      nowUtc: nowUtc,
+    );
+
