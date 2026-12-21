@@ -308,4 +308,42 @@ class AppDatabase extends _$AppDatabase {
     await into(streakCacheTable).insertOnConflictUpdate(entry);
   }
 
+  /// Deletes a cached streak row (e.g. when a username changes or clears).
+  Future<void> clearStreakCache(StreakProvider provider) async {
+    await (delete(streakCacheTable)
+          ..where((s) => s.provider.equalsValue(provider)))
+        .go();
+  }
+
+  /// Auto-completes active tasks matching [kind] that are due before end of today
+  /// (including overdue) when a streak API confirms completion. Returns their titles.
+  Future<List<String>> completeActiveTasksByKind({
+    required TaskKind kind,
+    required DateTime completedAtUtc,
+    required DateTime endOfTodayUtc,
+  }) async {
+    final matching = await (select(tasks)
+          ..where(
+            (t) =>
+                t.status.equalsValue(TaskStatus.active) &
+                t.kind.equals(kind.name) &
+                t.dueAtUtc.isSmallerOrEqualValue(endOfTodayUtc.toUtc()),
+          ))
+        .get();
+
+    if (matching.isEmpty) return const [];
+
+    await transaction(() async {
+      await (update(tasks)
+            ..where((t) => t.id.isIn(matching.map((e) => e.id).toList())))
+          .write(
+        TasksCompanion(
+          status: const Value(TaskStatus.completed),
+          completedAtUtc: Value(completedAtUtc.toUtc()),
+        ),
+      );
+    });
+
+    return matching.map((e) => e.title).toList();
+  }
 }
