@@ -82,3 +82,47 @@ query recentAcSubmissions($username: String!, $limit: Int!) {
           );
         }
 
+        return _parseGraphqlResponse(
+          response.body,
+          nowUtc: nowUtc,
+        );
+      } on TimeoutException {
+        if (attempt < maxRetries) {
+          await _delayFn(Duration(milliseconds: 400 * (attempt + 1)));
+          continue;
+        }
+        return const StreakCheckError(
+          'LeetCode timed out (8s). Mark done manually if solved.',
+        );
+      } on SocketException {
+        return const StreakCheckError(
+          'Offline — could not reach LeetCode. Mark done manually.',
+        );
+      } catch (_) {
+        return const StreakCheckError(
+          'Could not parse LeetCode response. Mark done manually.',
+        );
+      }
+    }
+
+    return const StreakCheckError(
+      'LeetCode check unavailable. Mark done manually.',
+    );
+  }
+
+  StreakCheckResult _parseGraphqlResponse(
+    String rawBody, {
+    required DateTime nowUtc,
+  }) {
+    final decoded = jsonDecode(rawBody);
+    if (decoded is! Map<String, dynamic>) {
+      return const StreakCheckError('Unexpected LeetCode payload.');
+    }
+
+    final data = decoded['data'];
+    if (data is! Map<String, dynamic>) {
+      return const StreakCheckError(
+        'LeetCode profile unavailable or schema changed.',
+      );
+    }
+
