@@ -41,3 +41,46 @@ class _Tactile3dCardState extends State<Tactile3dCard>
   Offset _resetStart = Offset.zero;
   bool _pressed = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _resetController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 340),
+    )..addListener(() {
+        final t = Curves.easeOutCubic.transform(_resetController.value);
+        setState(() {
+          _tilt = Offset.lerp(_resetStart, Offset.zero, t) ?? Offset.zero;
+        });
+      });
+  }
+
+  @override
+  void dispose() {
+    _resetController.dispose();
+    super.dispose();
+  }
+
+  void _updateTilt(Offset localPosition, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+    _resetController.stop();
+    final nx = ((localPosition.dx / size.width) * 2.0 - 1.0).clamp(-1.0, 1.0);
+    final ny = ((localPosition.dy / size.height) * 2.0 - 1.0).clamp(-1.0, 1.0);
+    setState(() {
+      _tilt = Offset(nx, ny);
+    });
+  }
+
+  void _springBack() {
+    _resetStart = _tilt;
+    setState(() => _pressed = false);
+    _resetController.forward(from: 0.0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(widget.borderRadius);
+    final rotX = -_tilt.dy * widget.maxTiltRadians;
+    final rotY = _tilt.dx * widget.maxTiltRadians;
+    final scale = _pressed ? 0.988 : 1.0;
+
