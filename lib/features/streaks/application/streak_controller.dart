@@ -280,3 +280,91 @@ class StreakController extends Notifier<StreakSyncOutcome> {
       nowUtc: nowUtc,
     );
 
+    switch (result) {
+      case StreakCheckSuccess():
+        final alreadyVerifiedToday = existing != null &&
+            existing.isCompletedToday &&
+            StreakResetCalculator.isVerifiedWithinCurrentDay(
+              provider: StreakProvider.leetcode,
+              lastVerifiedAtUtc: existing.lastVerifiedAtUtc,
+              nowUtc: nowUtc,
+              nowLocal: nowLocal,
+            );
+        await _db.upsertStreakCache(
+          StreakCacheTableCompanion(
+            provider: const Value(StreakProvider.leetcode),
+            username: Value(normalized),
+            isCompletedToday: Value(result.isCompletedToday),
+            lastVerifiedAtUtc: Value(nowUtc),
+            lastEtag: const Value(null),
+            lastError: const Value(null),
+            lastSubmissionSummary: Value(result.summary),
+          ),
+        );
+        if (result.isCompletedToday) {
+          final completedTitles = await _autoCompleteTasks(
+            StreakProvider.leetcode,
+            nowUtc,
+            nowLocal,
+          );
+          if (!alreadyVerifiedToday || completedTitles.isNotEmpty) {
+            return CopyBank.leetcodeAutoDone;
+          }
+        }
+        return null;
+      case StreakCheckNotModified():
+        return null;
+      case StreakCheckRateLimited(:final message):
+      case StreakCheckError(:final message):
+        await _db.upsertStreakCache(
+          StreakCacheTableCompanion(
+            provider: const Value(StreakProvider.leetcode),
+            username: Value(normalized),
+            isCompletedToday: Value(existing?.isCompletedToday ?? false),
+            lastVerifiedAtUtc: Value(existing?.lastVerifiedAtUtc ?? nowUtc),
+            lastEtag: Value(existing?.lastEtag),
+            lastError: Value(message),
+            lastSubmissionSummary: Value(existing?.lastSubmissionSummary),
+          ),
+        );
+        return null;
+    }
+  }
+
+  Future<String?> _syncGitHub({
+    required String? username,
+    required DateTime nowUtc,
+    required DateTime nowLocal,
+    required bool force,
+  }) async {
+    final normalized = StreakResetCalculator.normalizeUsername(username);
+    if (normalized == null) return null;
+
+    final existing = await _db.getStreakCache(StreakProvider.github);
+    final sameDayCache = existing != null &&
+        StreakResetCalculator.isVerifiedWithinCurrentDay(
+          provider: StreakProvider.github,
+          lastVerifiedAtUtc: existing.lastVerifiedAtUtc,
+          nowUtc: nowUtc,
+          nowLocal: nowLocal,
+        );
+
+    if (!force &&
+        existing != null &&
+        existing.username == normalized &&
+        !StreakResetCalculator.shouldSyncNow(
+          lastVerifiedAtUtc: existing.lastVerifiedAtUtc,
+          nowUtc: nowUtc,
+        )) {
+      return null;
+    }
+
+    // Only send If-None-Match when cached entry is from the current local day.
+    final result = await _ghClient.checkTodayPush(
+      username: normalized,
+      nowLocal: nowLocal,
+      previousEtag: sameDayCache && existing.username == normalized
+          ? existing.lastEtag
+          : null,
+    );
+
