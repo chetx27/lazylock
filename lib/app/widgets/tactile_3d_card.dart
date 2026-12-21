@@ -175,3 +175,47 @@ class _Tactile3dCardState extends State<Tactile3dCard>
                         height: 1.0,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.transparent,
+                                AppColors.specularRim.withValues(alpha: 0.28),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Interactive specular catchlight tracking touch point
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: RadialGradient(
+                                center: sheenAlignment,
+                                radius: 1.05,
+                                colors: [
+                                  (glow ?? AppColors.textPrimary).withValues(
+                                    alpha: isInteracting ? 0.085 : 0.03,
+                                  ),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: widget.padding,
+                        child: widget.child,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
