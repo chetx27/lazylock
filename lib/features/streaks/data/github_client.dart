@@ -36,3 +36,43 @@ class GitHubClient {
       'https://api.github.com/users/${Uri.encodeComponent(normalized)}/events/public?per_page=30',
     );
 
+    final headers = <String, String>{
+      'Accept': 'application/vnd.github+json',
+      'User-Agent': 'LazyLock-Android/1.0',
+      if (previousEtag != null && previousEtag.isNotEmpty)
+        'If-None-Match': previousEtag,
+    };
+
+    for (var attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        final response = await _httpClient
+            .get(uri, headers: headers)
+            .timeout(timeout);
+
+        if (response.statusCode == 304) {
+          return StreakCheckNotModified(
+            etag: response.headers['etag'] ?? previousEtag,
+          );
+        }
+
+        if (response.statusCode == 403 || response.statusCode == 429) {
+          final remaining = response.headers['x-ratelimit-remaining'];
+          if (remaining == '0' || response.statusCode == 429) {
+            return const StreakCheckRateLimited(
+              message: 'GitHub rate limit reached. Try later or mark done manually.',
+            );
+          }
+          return const StreakCheckError(
+            'GitHub denied access (403). Check username or mark done manually.',
+          );
+        }
+
+        if (response.statusCode == 404) {
+          return StreakCheckError('GitHub user "$normalized" not found.');
+        }
+
+        if (response.statusCode >= 500 && attempt < maxRetries) {
+          await _delayFn(Duration(milliseconds: 400 * (attempt + 1)));
+          continue;
+        }
+
