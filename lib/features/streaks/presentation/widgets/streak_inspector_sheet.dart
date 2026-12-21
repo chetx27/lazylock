@@ -195,3 +195,102 @@ class StreakInspectorSheet extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(AppTokens.space12),
                 decoration: BoxDecoration(
+                  color: AppColors.deepFriedSubtle,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppColors.deepFried.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Text(
+                  cache!.lastError!,
+                  style: AppTypography.caption(color: AppColors.deepFried),
+                ),
+              ),
+            ],
+            const SizedBox(height: AppTokens.space16),
+            if (!isVerified)
+              FilledButton(
+                onPressed: () async {
+                  final msg = await ref
+                      .read(streakControllerProvider.notifier)
+                      .markManualDone(provider);
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(SnackBar(content: Text(msg)));
+                  }
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.lime,
+                  foregroundColor: AppColors.onLime,
+                  minimumSize: const Size.fromHeight(52),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  'Mark Done Manually',
+                  style: AppTypography.bodySemiBold(color: AppColors.onLime),
+                ),
+              ),
+            const SizedBox(height: AppTokens.space8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: (username == null || syncState.isSyncing)
+                        ? null
+                        : () async {
+                            final msg = await ref
+                                .read(streakControllerProvider.notifier)
+                                .syncSingle(provider);
+                            if (context.mounted && msg != null) {
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(SnackBar(content: Text(msg)));
+                            }
+                          },
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.cardBorder),
+                      backgroundColor: AppColors.surfaceCardActive,
+                      minimumSize: const Size.fromHeight(48),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      syncState.isSyncing ? 'Syncing...' : 'Sync now',
+                      style: AppTypography.label(color: AppColors.textPrimary),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space12),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      onEditUsernames();
+                    },
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.cardBorder),
+                      backgroundColor: AppColors.surfaceCardActive,
+                      minimumSize: const Size.fromHeight(48),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      username == null ? 'Add username' : 'Edit username',
+                      style: AppTypography.label(color: AppColors.textSecondary),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTokens.space16),
+            Text(
+              caveat,
+              style: AppTypography.caption(color: AppColors.textTertiary)
+                  .copyWith(fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
