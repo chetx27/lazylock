@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lazylock/core/database/app_database.dart';
 import 'package:lazylock/core/database/tables/snooze_logs_table.dart';
+import 'package:lazylock/core/database/tables/streak_cache_table.dart';
 import 'package:lazylock/core/database/tables/tasks_table.dart';
 
 void main() {
@@ -130,5 +131,42 @@ void main() {
     final logs = await db.select(db.snoozeLogs).get();
     expect(logs.single.actionType, SnoozeActionType.rescheduleWithReason);
     expect(logs.single.reason, 'Exam clash');
+  });
+
+  test('streak cache upsert and completeActiveTasksByKind work cleanly', () async {
+    final now = DateTime.utc(2026, 12, 21, 10, 0);
+    await db.insertTask(
+      TasksCompanion.insert(
+        id: 'lc-today',
+        title: 'LeetCode daily',
+        kind: const Value(TaskKind.leetcode),
+        dueAtUtc: now.add(const Duration(hours: 2)),
+        createdAtUtc: now,
+      ),
+    );
+    await db.upsertStreakCache(
+      StreakCacheTableCompanion(
+        provider: const Value(StreakProvider.leetcode),
+        username: const Value('chetx27'),
+        isCompletedToday: const Value(true),
+        lastVerifiedAtUtc: Value(now),
+        lastSubmissionSummary: const Value('AC: Two Sum'),
+      ),
+    );
+
+    final cache = await db.getStreakCache(StreakProvider.leetcode);
+    expect(cache, isNotNull);
+    expect(cache!.isCompletedToday, isTrue);
+
+    final completed = await db.completeActiveTasksByKind(
+      kind: TaskKind.leetcode,
+      completedAtUtc: now,
+      endOfTodayUtc: now.add(const Duration(hours: 10)),
+    );
+    expect(completed, ['LeetCode daily']);
+    expect(await db.getActiveTasks(), isEmpty);
+
+    await db.clearStreakCache(StreakProvider.leetcode);
+    expect(await db.getStreakCache(StreakProvider.leetcode), isNull);
   });
 }
