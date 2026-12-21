@@ -29,3 +29,34 @@ abstract final class StreakResetCalculator {
     return unixSeconds >= startSec && unixSeconds < endSec;
   }
 
+  /// Start of today in the user's local timezone (`00:00:00 local`).
+  static DateTime startOfGitHubDayLocal(DateTime nowLocal) {
+    return DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
+  }
+
+  /// Next GitHub local midnight reset (`00:00:00` tomorrow local).
+  static DateTime nextGitHubResetLocal(DateTime nowLocal) {
+    return DateTime(nowLocal.year, nowLocal.month, nowLocal.day + 1);
+  }
+
+  /// Returns true if a GitHub event `created_at` UTC timestamp falls on
+  /// today's date in the user's local timezone.
+  static bool isGitHubEventToday({
+    required DateTime eventCreatedAtUtc,
+    required DateTime nowLocal,
+  }) {
+    final eventLocal = eventCreatedAtUtc.toLocal();
+    return DateFormatters.isSameCalendarDay(eventLocal, nowLocal);
+  }
+
+  /// Returns true if a cached verification timestamp still belongs to the
+  /// active streak day (preventing stale "verified" flags across midnight).
+  static bool isVerifiedWithinCurrentDay({
+    required StreakProvider provider,
+    required DateTime? lastVerifiedAtUtc,
+    required DateTime nowUtc,
+    required DateTime nowLocal,
+  }) {
+    if (lastVerifiedAtUtc == null) return false;
+    final verifiedUtc = lastVerifiedAtUtc.toUtc();
+
