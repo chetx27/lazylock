@@ -45,3 +45,77 @@ class _StreakRing3dState extends State<StreakRing3d>
     super.dispose();
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: AnimatedBuilder(
+        animation: _pulseController,
+        builder: (context, _) {
+          return CustomPaint(
+            painter: _StreakRing3dPainter(
+              progress: widget.progress.clamp(0.0, 1.0),
+              accentColor: widget.accentColor,
+              isVerified: widget.isVerified,
+              pulse: _pulseController.value,
+            ),
+            child: Center(
+              child: Text(
+                widget.centerLabel,
+                style: AppTypography.mono(
+                  fontSize: widget.size * 0.21,
+                  fontWeight: FontWeight.w700,
+                  color: widget.isVerified
+                      ? AppColors.lime
+                      : AppColors.textPrimary,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _StreakRing3dPainter extends CustomPainter {
+  _StreakRing3dPainter({
+    required this.progress,
+    required this.accentColor,
+    required this.isVerified,
+    required this.pulse,
+  });
+
+  final double progress;
+  final Color accentColor;
+  final bool isVerified;
+  final double pulse;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final stroke = size.width * 0.11;
+    final radius = (size.width - stroke) / 2 - 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    // Subtle ambient colored halo
+    final haloPaint = Paint()
+      ..color = accentColor.withValues(
+        alpha: isVerified ? (0.18 + pulse * 0.14) : (0.10 + pulse * 0.08),
+      )
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, size.width * 0.16);
+    canvas.drawCircle(center, radius * 0.82, haloPaint);
+
+    // Recessed brushed carbon inner disc with micro top highlight
+    final discGradient = RadialGradient(
+      center: const Alignment(-0.35, -0.45),
+      radius: 1.0,
+      colors: [
+        AppColors.surfaceElevatedTop,
+        AppColors.surfaceCard,
+        AppColors.surfaceElevatedBottom,
+      ],
+    ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius - stroke * 0.35, Paint()..shader = discGradient);
+
