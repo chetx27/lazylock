@@ -103,3 +103,75 @@ class _Tactile3dCardState extends State<Tactile3dCard>
             constraints.maxHeight.isFinite ? constraints.maxHeight : 160,
           );
 
+          return GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: widget.onTap,
+            onTapDown: (d) {
+              setState(() => _pressed = true);
+              _updateTilt(d.localPosition, size);
+            },
+            onTapCancel: _springBack,
+            onTapUp: (_) => _springBack(),
+            onPanStart: (d) {
+              setState(() => _pressed = true);
+              _updateTilt(d.localPosition, size);
+            },
+            onPanUpdate: (d) => _updateTilt(d.localPosition, size),
+            onPanEnd: (_) => _springBack(),
+            onPanCancel: _springBack,
+            child: Transform(
+              alignment: Alignment.center,
+              transform: matrix,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.deepShadow,
+                      blurRadius: isInteracting ? 28 : 20,
+                      spreadRadius: -4,
+                      offset: shadowOffset,
+                    ),
+                    if (glow != null && widget.glowOpacity > 0)
+                      BoxShadow(
+                        color: glow.withValues(alpha: widget.glowOpacity),
+                        blurRadius: 24,
+                        spreadRadius: -6,
+                        offset: const Offset(0, 6),
+                      ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: radius,
+                  child: Stack(
+                    children: [
+                      // Base anodized elevated carbon gradient + crisp rim
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: radius,
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                AppColors.surfaceElevatedTop,
+                                AppColors.surfaceCardActive,
+                                AppColors.surfaceElevatedBottom,
+                              ],
+                              stops: [0.0, 0.45, 1.0],
+                            ),
+                            border: Border.all(
+                              color: widget.borderColor,
+                              width: widget.borderWidth,
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Subtle top-left metallic hairline bevel highlight
+                      Positioned(
+                        top: 0,
+                        left: widget.borderRadius * 0.65,
+                        right: widget.borderRadius * 0.65,
+                        height: 1.0,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
