@@ -80,3 +80,32 @@ abstract final class CookedCalculator {
       settings.sleepStartMinutesFromMidnight,
     );
 
+    final horizon24h = nowLocal.add(const Duration(hours: 24));
+    final nextSleepStart = _nextSleepBoundaryLocal(
+      nowLocal,
+      sleepStartMinutes: settings.sleepStartMinutesFromMidnight,
+      sleepEndMinutes: settings.sleepEndMinutesFromMidnight,
+    );
+
+    final relevantTasks = <Task>[];
+    var overdueCount = 0;
+    for (final task in onlyActive) {
+      final dueLocal = task.dueAtUtc.toLocal();
+      if (dueLocal.isBefore(nowLocal)) {
+        overdueCount++;
+        relevantTasks.add(task);
+      } else if (!dueLocal.isAfter(nextSleepStart) ||
+          !dueLocal.isAfter(horizon24h)) {
+        relevantTasks.add(task);
+      }
+    }
+
+    var rawWorkMinutes = 0;
+    var calibratedWorkMinutes = 0;
+    for (final task in relevantTasks) {
+      rawWorkMinutes += task.estimatedMinutes;
+      calibratedWorkMinutes += timeTruth.isActive
+          ? timeTruth.calibrate(task.estimatedMinutes)
+          : task.estimatedMinutes;
+    }
+
