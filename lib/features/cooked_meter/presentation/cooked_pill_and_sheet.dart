@@ -113,3 +113,160 @@ class CookedExplainSheet extends ConsumerWidget {
     final timeTruth = ref.watch(timeTruthProfileProvider);
     final accent = cookedAccentColor(report.level);
 
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppTokens.space20,
+          AppTokens.space12,
+          AppTokens.space20,
+          AppTokens.space24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.cardBorder,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space20),
+            Tactile3dCard(
+              borderRadius: AppTokens.radiusHero - 4,
+              borderColor: accent.withValues(alpha: 0.40),
+              glowColor: accent,
+              glowOpacity: 0.22,
+              maxTiltRadians: 0.07,
+              padding: const EdgeInsets.all(AppTokens.space20),
+              child: Column(
+                children: [
+                  CookedGauge3d(
+                    loadRatio: report.loadRatio,
+                    accentColor: accent,
+                    label: report.label,
+                  ),
+                  const SizedBox(height: AppTokens.space8),
+                  Text(
+                    report.message,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.title(color: accent),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    report.explanation,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.caption(color: AppColors.textPrimary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppTokens.space12),
+            Row(
+              children: [
+                Expanded(
+                  child: _MetricTile(
+                    label: 'WORK (W)',
+                    value: DateFormatters.formatDurationMinutes(
+                      report.workMinutes,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space8),
+                Expanded(
+                  child: _MetricTile(
+                    label: 'RUNWAY (A)',
+                    value: DateFormatters.formatDurationMinutes(
+                      report.availableMinutes,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space8),
+                Expanded(
+                  child: _MetricTile(
+                    label: 'RATIO',
+                    value: '${report.loadRatio.toStringAsFixed(2)}x',
+                    accent: accent,
+                  ),
+                ),
+              ],
+            ),
+            if (report.reasons.isNotEmpty) ...[
+              const SizedBox(height: AppTokens.space12),
+              Wrap(
+                spacing: AppTokens.space8,
+                runSpacing: AppTokens.space8,
+                children: [
+                  for (final reason in report.reasons)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceCardActive,
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusPill,
+                        ),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Text(
+                        reason,
+                        style: AppTypography.mono(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppTokens.space12),
+            Container(
+              padding: const EdgeInsets.all(AppTokens.space16),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceCardActive,
+                borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+                border: Border.all(
+                  color: timeTruth.isActive
+                      ? AppColors.limeBorderActive
+                      : AppColors.cardBorder,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'TIME TRUTH CALIBRATION',
+                    style: AppTypography.mono(
+                      fontSize: 10.5,
+                      color: timeTruth.isActive
+                          ? AppColors.lime
+                          : AppColors.textTertiary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    timeTruth.isActive
+                        ? 'Multiplier: ${timeTruth.multiplier.toStringAsFixed(1)}x across your last ${timeTruth.sampleCount} timed tasks (trimmed median, clamped 0.6x–2.5x).'
+                        : 'Silent until ${TimeTruthEngine.activationThreshold} completed tasks have focus time logged (${timeTruth.sampleCount}/${TimeTruthEngine.activationThreshold} ready).',
+                    style: AppTypography.caption(
+                      color: timeTruth.isActive
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
