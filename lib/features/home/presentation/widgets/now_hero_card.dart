@@ -5,6 +5,7 @@ import 'package:lazylock/app/theme/app_typography.dart';
 import 'package:lazylock/app/widgets/tactile_3d_card.dart';
 import 'package:lazylock/core/database/tables/tasks_table.dart';
 import 'package:lazylock/core/utils/date_formatters.dart';
+import 'package:lazylock/features/cooked_meter/domain/time_truth_engine.dart';
 import 'package:lazylock/features/focus_lock/domain/snooze_policy.dart';
 import 'package:lazylock/features/home/domain/now_ranker.dart';
 
@@ -21,6 +22,8 @@ class NowHeroCard extends StatelessWidget {
     required this.onDelete,
     required this.onEditBreadcrumb,
     this.activeElapsedSeconds,
+    this.timeTruth,
+    this.onAcceptCalibratedEstimate,
   });
 
   final RankedTask rankedTask;
