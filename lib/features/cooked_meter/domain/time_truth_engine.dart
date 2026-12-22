@@ -29,3 +29,25 @@ class TimeTruthProfile {
   final double multiplier;
   final bool shouldShowSuggestion;
 
+  /// Returns calibrated minutes (or unchanged if inactive).
+  int calibrate(int guessedMinutes) {
+    if (!isActive || guessedMinutes <= 0) return guessedMinutes;
+    return (guessedMinutes * multiplier).round().clamp(5, 720);
+  }
+
+  /// Playful, non-judgmental calibration suggestion copy.
+  String suggestionCopy(int guessedMinutes) {
+    final calibrated = calibrate(guessedMinutes);
+    return 'You guessed ${guessedMinutes}m — your real average is ~${calibrated}m (${multiplier.toStringAsFixed(1)}x). Use ${calibrated}m?';
+  }
+}
+
+/// Computes a robust, outlier-resistant trimmed median calibration multiplier
+/// across the last 20 completed tasks once at least 5 valid samples exist.
+abstract final class TimeTruthEngine {
+  static const int activationThreshold = 5;
+  static const int maxWindowSize = 20;
+  static const double minMultiplier = 0.6;
+  static const double maxMultiplier = 2.5;
+  static const double suggestionDeadband = 0.15;
+
