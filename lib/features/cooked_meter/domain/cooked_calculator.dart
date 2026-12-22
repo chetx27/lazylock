@@ -136,3 +136,34 @@ abstract final class CookedCalculator {
     final hasLcTask = onlyActive.any((t) => t.kind == TaskKind.leetcode);
     final hasGhTask = onlyActive.any((t) => t.kind == TaskKind.gitProject);
 
+    final lcRemaining = StreakResetCalculator.timeUntilReset(
+      provider: StreakProvider.leetcode,
+      nowUtc: nowUtc,
+      nowLocal: nowLocal,
+    );
+    final ghRemaining = StreakResetCalculator.timeUntilReset(
+      provider: StreakProvider.github,
+      nowUtc: nowUtc,
+      nowLocal: nowLocal,
+    );
+
+    final lcUnverifiedUrgent = (trackLeetcode || hasLcTask) &&
+        !leetcodeCompletedToday &&
+        hasLcTask &&
+        lcRemaining < const Duration(hours: 3);
+    final ghUnverifiedUrgent = (trackGithub || hasGhTask) &&
+        !githubCompletedToday &&
+        hasGhTask &&
+        ghRemaining < const Duration(hours: 3);
+
+    final lcCritical =
+        lcUnverifiedUrgent && lcRemaining < const Duration(hours: 2);
+    final ghCritical =
+        ghUnverifiedUrgent && ghRemaining < const Duration(hours: 2);
+
+    final streakPenalty = (lcUnverifiedUrgent || ghUnverifiedUrgent)
+        ? streakPenaltyValue
+        : 0.0;
+    final baseRatio = calibratedWorkMinutes / availableMinutes;
+    final totalRatio = baseRatio + streakPenalty;
+
