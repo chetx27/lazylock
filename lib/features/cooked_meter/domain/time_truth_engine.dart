@@ -82,3 +82,19 @@ abstract final class TimeTruthEngine {
     final clamped = median.clamp(minMultiplier, maxMultiplier);
     final shouldSuggest = (clamped - 1.0).abs() >= suggestionDeadband;
 
+    return TimeTruthProfile(
+      isActive: true,
+      sampleCount: window.length,
+      multiplier: clamped,
+      shouldShowSuggestion: shouldSuggest,
+    );
+  }
+
+  static double _median(List<double> sorted) {
+    final n = sorted.length;
+    if (n == 0) return 1.0;
+    final mid = n ~/ 2;
+    if (n.isOdd) return sorted[mid];
+    return (sorted[mid - 1] + sorted[mid]) / 2.0;
+  }
+}
