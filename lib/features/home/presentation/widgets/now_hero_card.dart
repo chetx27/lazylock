@@ -36,6 +36,8 @@ class NowHeroCard extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onEditBreadcrumb;
   final int? activeElapsedSeconds;
+  final TimeTruthProfile? timeTruth;
+  final ValueChanged<int>? onAcceptCalibratedEstimate;
 
   String _formatMiniTimer(int seconds) {
     final mins = (seconds ~/ 60).toString().padLeft(2, '0');
@@ -259,6 +261,38 @@ class NowHeroCard extends StatelessWidget {
               ],
             ],
           ),
+          // Time Truth 1-tap estimate calibration chip
+          if (timeTruth != null &&
+              timeTruth!.shouldShowSuggestion &&
+              onAcceptCalibratedEstimate != null &&
+              timeTruth!.calibrate(task.estimatedMinutes) !=
+                  task.estimatedMinutes) ...[
+            const SizedBox(height: AppTokens.space12),
+            InkWell(
+              onTap: () => onAcceptCalibratedEstimate!(
+                timeTruth!.calibrate(task.estimatedMinutes),
+              ),
+              borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.limeSubtle,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                  border: Border.all(color: AppColors.limeBorderActive),
+                ),
+                child: Text(
+                  'Real avg ~${timeTruth!.calibrate(task.estimatedMinutes)}m (${timeTruth!.multiplier.toStringAsFixed(1)}x) · Use ${timeTruth!.calibrate(task.estimatedMinutes)}m?',
+                  style: AppTypography.mono(
+                    fontSize: 11,
+                    color: AppColors.lime,
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: AppTokens.space24),
           // Primary action bar
           Row(
