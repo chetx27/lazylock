@@ -492,6 +492,8 @@ class _TopBar extends StatelessWidget {
 
   final LockVisualState lockState;
   final double focusProgress;
+  final CookedReport cookedReport;
+  final VoidCallback onOpenCookedSheet;
   final VoidCallback onOpenSettings;
 
   @override
@@ -509,38 +511,13 @@ class _TopBar extends StatelessWidget {
           style: AppTypography.title().copyWith(letterSpacing: 1.0),
         ),
         const Spacer(),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.limeSubtle,
-            borderRadius: BorderRadius.circular(AppTokens.radiusPill),
-            border: Border.all(color: AppColors.limeBorderActive),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: const BoxDecoration(
-                  color: AppColors.lime,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Text(
-                'CHILL',
-                style: AppTypography.mono(
-                  fontSize: 11,
-                  color: AppColors.lime,
-                ),
-              ),
-            ],
-          ),
+        CookedMeterPill(
+          report: cookedReport,
+          onTap: onOpenCookedSheet,
         ),
         const SizedBox(width: AppTokens.space8),
         IconButton(
-          tooltip: 'Reminder Guardrails',
+          tooltip: 'Guardrails & Streaks',
           onPressed: onOpenSettings,
           style: IconButton.styleFrom(
             backgroundColor: AppColors.surfaceCard,
