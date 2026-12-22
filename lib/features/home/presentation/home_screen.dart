@@ -149,38 +149,66 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            RefreshIndicator(
-              color: AppColors.lime,
-              backgroundColor: AppColors.surfaceCardActive,
-              onRefresh: () async {
-                ref.invalidate(clockTickProvider);
-                ref.invalidate(permissionStatusProvider);
-                await _syncStreaksAndToast(force: true);
-                await ref
-                    .read(tasksControllerProvider.notifier)
-                    .syncReminders();
-              },
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppTokens.space20,
-                        AppTokens.space12,
-                        AppTokens.space20,
-                        AppTokens.space16,
-                      ),
-                      child: _TopBar(
-                        lockState: effectiveLockState,
-                        focusProgress: focusProgress,
-                        onOpenSettings: () => SettingsSheet.show(context),
-                      ),
-                    ),
+      body: Stack(
+        children: [
+          // Subtle dynamic ambient OLED glow reflecting live Cooked state
+          Positioned(
+            top: -120,
+            left: -40,
+            right: -40,
+            height: 360,
+            child: IgnorePointer(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 520),
+                curve: Curves.easeOutCubic,
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.35),
+                    radius: 0.95,
+                    colors: [
+                      ambientAccent.withValues(alpha: 0.11),
+                      Colors.transparent,
+                    ],
                   ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Stack(
+              children: [
+                RefreshIndicator(
+                  color: AppColors.lime,
+                  backgroundColor: AppColors.surfaceCardActive,
+                  onRefresh: () async {
+                    ref.invalidate(clockTickProvider);
+                    ref.invalidate(permissionStatusProvider);
+                    await _syncStreaksAndToast(force: true);
+                    await ref
+                        .read(tasksControllerProvider.notifier)
+                        .syncReminders();
+                  },
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppTokens.space20,
+                            AppTokens.space12,
+                            AppTokens.space20,
+                            AppTokens.space16,
+                          ),
+                          child: _TopBar(
+                            lockState: effectiveLockState,
+                            focusProgress: focusProgress,
+                            cookedReport: cookedReport,
+                            onOpenCookedSheet: () =>
+                                CookedExplainSheet.show(context),
+                            onOpenSettings: () => SettingsSheet.show(context),
+                          ),
+                        ),
+                      ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
@@ -251,6 +279,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         buckets: buckets,
                         nowLocal: nowLocal,
                         lockState: effectiveLockState,
+                        timeTruth: timeTruth,
                         activeElapsedSeconds: focusState.hasActiveSession
                             ? focusState.elapsedSeconds
                             : null,
