@@ -288,6 +288,16 @@ class TasksController extends Notifier<void> {
     unawaited(LazyHaptics.chipLockedIn());
   }
 
+  /// Applies a Time Truth calibrated estimate onto a task.
+  Future<void> acceptCalibratedEstimate(
+    Task task,
+    int calibratedMinutes,
+  ) async {
+    await _db.updateTaskEstimate(task.id, calibratedMinutes);
+    unawaited(LazyHaptics.chipLockedIn());
+    await syncReminders();
+  }
+
   Future<void> rescheduleTask(Task task, DateTime newDueLocal) async {
     await _db.updateTaskDue(task.id, newDueLocal.toUtc());
     unawaited(LazyHaptics.chipLockedIn());
