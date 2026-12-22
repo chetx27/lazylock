@@ -251,3 +251,28 @@ abstract final class CookedCalculator {
     return waking;
   }
 
+  static DateTime _nextSleepBoundaryLocal(
+    DateTime nowLocal, {
+    required int sleepStartMinutes,
+    required int sleepEndMinutes,
+  }) {
+    if (sleepStartMinutes == sleepEndMinutes) {
+      return nowLocal.add(const Duration(hours: 12));
+    }
+
+    final sleepHour = sleepStartMinutes ~/ 60;
+    final sleepMin = sleepStartMinutes % 60;
+    final todaySleep = DateTime(
+      nowLocal.year,
+      nowLocal.month,
+      nowLocal.day,
+      sleepHour,
+      sleepMin,
+    );
+
+    if (todaySleep.isAfter(nowLocal)) {
+      return todaySleep;
+    }
+    return todaySleep.add(const Duration(days: 1));
+  }
+}
