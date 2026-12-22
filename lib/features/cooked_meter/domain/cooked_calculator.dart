@@ -224,3 +224,30 @@ abstract final class CookedCalculator {
     );
   }
 
+  /// Counts waking minutes in `[fromLocal, toLocal)` strictly excluding Sleep Hours.
+  static int computeWakingMinutes({
+    required DateTime fromLocal,
+    required DateTime toLocal,
+    required int sleepStartMinutes,
+    required int sleepEndMinutes,
+  }) {
+    final totalMins = toLocal.difference(fromLocal).inMinutes;
+    if (totalMins <= 0) return 0;
+    if (sleepStartMinutes == sleepEndMinutes) return totalMins;
+
+    // Step minute-by-minute (<= 1440 iterations, sub-millisecond on device).
+    final capped = math.min(totalMins, 2880);
+    var waking = 0;
+    for (var i = 0; i < capped; i++) {
+      final sample = fromLocal.add(Duration(minutes: i));
+      if (!QuietHoursCalculator.isInsideQuietHours(
+        sample,
+        sleepStartMinutes: sleepStartMinutes,
+        sleepEndMinutes: sleepEndMinutes,
+      )) {
+        waking++;
+      }
+    }
+    return waking;
+  }
+
