@@ -54,3 +54,29 @@ class CookedReport {
   final double timeTruthMultiplier;
 }
 
+/// Quantitative Load Engine replacing vague vibes with transparent math:
+///   W = sum of calibrated estimatedMinutes due before sleep (or within 24h), incl. overdue
+///   A = available waking minutes remaining (strictly subtracting Sleep Hours; floor 15m)
+///   LoadRatio = W / A (+ 0.20 if a streak is uncompleted with < 3h to reset)
+abstract final class CookedCalculator {
+  static const int minAvailableMinutesFloor = 15;
+  static const double streakPenaltyValue = 0.20;
+
+  static CookedReport evaluate({
+    required List<Task> activeTasks,
+    required UserSettings settings,
+    required DateTime nowLocal,
+    required TimeTruthProfile timeTruth,
+    bool leetcodeCompletedToday = false,
+    bool githubCompletedToday = false,
+    bool trackLeetcode = true,
+    bool trackGithub = true,
+  }) {
+    final nowUtc = nowLocal.toUtc();
+    final onlyActive =
+        activeTasks.where((t) => t.status == TaskStatus.active).toList();
+
+    final sleepStartLabel = QuietHoursCalculator.formatMinutesFromMidnight(
+      settings.sleepStartMinutesFromMidnight,
+    );
+
