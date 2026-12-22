@@ -169,4 +169,28 @@ void main() {
     await db.clearStreakCache(StreakProvider.leetcode);
     expect(await db.getStreakCache(StreakProvider.leetcode), isNull);
   });
+
+  test('watchRecentCompletedTasksForTruth and updateTaskEstimate work cleanly', () async {
+    final now = DateTime.utc(2026, 12, 22, 10, 0);
+    await db.insertTask(
+      TasksCompanion.insert(
+        id: 'tt-1',
+        title: 'Write compiler lab',
+        dueAtUtc: now,
+        estimatedMinutes: const Value(30),
+        actualMinutes: const Value(50),
+        status: const Value(TaskStatus.completed),
+        completedAtUtc: Value(now),
+        createdAtUtc: now,
+      ),
+    );
+
+    final samples = await db.watchRecentCompletedTasksForTruth().first;
+    expect(samples.length, 1);
+    expect(samples.first.actualMinutes, 50);
+
+    await db.updateTaskEstimate('tt-1', 48);
+    final updated = await db.getTaskById('tt-1');
+    expect(updated?.estimatedMinutes, 48);
+  });
 }
