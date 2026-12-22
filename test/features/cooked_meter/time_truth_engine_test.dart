@@ -60,3 +60,29 @@ void main() {
         _sample(30, 3, 10), // 0.1x outlier!
       ];
 
+      final profile = TimeTruthEngine.compute(samples);
+      expect(profile.isActive, isTrue);
+      expect(profile.multiplier, closeTo(1.55, 0.06));
+    });
+
+    test('clamps extreme ratios strictly inside [0.6, 2.5]', () {
+      final tooFast = TimeTruthEngine.compute([
+        for (var i = 0; i < 6; i++) _sample(60, 10, i), // 0.16x
+      ]);
+      expect(tooFast.multiplier, 0.6);
+
+      final tooSlow = TimeTruthEngine.compute([
+        for (var i = 0; i < 6; i++) _sample(20, 100, i), // 5.0x
+      ]);
+      expect(tooSlow.multiplier, 2.5);
+    });
+
+    test('suppresses suggestion chip when multiplier is within 0.15 of 1.0', () {
+      final accurate = TimeTruthEngine.compute([
+        for (var i = 0; i < 5; i++) _sample(30, 33, i), // 1.1x
+      ]);
+      expect(accurate.isActive, isTrue);
+      expect(accurate.shouldShowSuggestion, isFalse);
+    });
+  });
+}
