@@ -123,3 +123,29 @@ class _CookedGauge3dPainter extends CustomPainter {
         ..strokeWidth = stroke;
       canvas.drawArc(rect, _startAngle, sweep, false, activePaint);
 
+      final glassHighlight = Paint()
+        ..color = Colors.white.withValues(alpha: 0.36)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = stroke * 0.28;
+      canvas.drawArc(rect, _startAngle, sweep, false, glassHighlight);
+
+      final tipAngle = _startAngle + sweep;
+      final tip = Offset(
+        center.dx + math.cos(tipAngle) * radius,
+        center.dy + math.sin(tipAngle) * radius,
+      );
+      canvas.drawCircle(
+        tip,
+        stroke * 0.44,
+        Paint()..color = Colors.white.withValues(alpha: 0.92),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CookedGauge3dPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.accentColor != accentColor;
+  }
+}
