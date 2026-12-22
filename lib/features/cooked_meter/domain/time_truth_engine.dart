@@ -51,3 +51,19 @@ abstract final class TimeTruthEngine {
   static const double maxMultiplier = 2.5;
   static const double suggestionDeadband = 0.15;
 
+  static TimeTruthProfile compute(List<TimeTruthSample> rawSamples) {
+    final valid = rawSamples
+        .where((s) => s.estimatedMinutes > 0 && s.actualMinutes > 0)
+        .toList()
+      ..sort((a, b) => b.completedAtUtc.compareTo(a.completedAtUtc));
+
+    if (valid.length < activationThreshold) {
+      return TimeTruthProfile.inactive(sampleCount: valid.length);
+    }
+
+    final window = valid.take(maxWindowSize).toList();
+    final ratios = window
+        .map((s) => s.actualMinutes / s.estimatedMinutes)
+        .toList()
+      ..sort();
+
