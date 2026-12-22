@@ -362,4 +362,11 @@ class AppDatabase extends _$AppDatabase {
         .watch();
   }
 
+  /// Updates a task's estimated duration (e.g. accepting a Time Truth suggestion).
+  Future<void> updateTaskEstimate(String taskId, int estimatedMinutes) async {
+    final safeMinutes = estimatedMinutes.clamp(5, 720);
+    await (update(tasks)..where((t) => t.id.equals(taskId))).write(
+      TasksCompanion(estimatedMinutes: Value(safeMinutes)),
+    );
+  }
 }
