@@ -8,6 +8,7 @@ import 'package:lazylock/app/theme/app_typography.dart';
 import 'package:lazylock/core/database/tables/tasks_table.dart';
 import 'package:lazylock/core/utils/copy_bank.dart';
 import 'package:lazylock/core/utils/haptics.dart';
+import 'package:lazylock/features/cooked_meter/application/cooked_meter_providers.dart';
 import 'package:lazylock/features/home/application/tasks_controller.dart';
 import 'package:lazylock/features/quick_add/domain/task_nlp_parser.dart';
 
@@ -41,6 +42,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   String? _lastTimeChipLabel;
   bool _needsTimeHighlight = false;
   bool _isSaving = false;
+  int? _calibratedMinutesOverride;
 
   @override
   void initState() {
