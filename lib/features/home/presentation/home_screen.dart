@@ -9,6 +9,10 @@ import 'package:lazylock/app/widgets/reactive_lock_icon.dart';
 import 'package:lazylock/core/database/app_database.dart';
 import 'package:lazylock/core/services/notification_service.dart';
 import 'package:lazylock/core/utils/copy_bank.dart';
+import 'package:lazylock/features/cooked_meter/application/cooked_meter_providers.dart';
+import 'package:lazylock/features/cooked_meter/domain/cooked_calculator.dart';
+import 'package:lazylock/features/cooked_meter/domain/time_truth_engine.dart';
+import 'package:lazylock/features/cooked_meter/presentation/cooked_pill_and_sheet.dart';
 import 'package:lazylock/features/focus_lock/application/focus_timer_controller.dart';
 import 'package:lazylock/features/focus_lock/domain/snooze_policy.dart';
 import 'package:lazylock/features/focus_lock/presentation/focus_mode_screen.dart';
@@ -129,8 +133,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final bucketsAsync = ref.watch(homeBucketsProvider);
     final transientLockState = ref.watch(lockVisualStateProvider);
     final focusState = ref.watch(focusTimerControllerProvider);
+    final cookedReport = ref.watch(cookedReportProvider);
+    final timeTruth = ref.watch(timeTruthProfileProvider);
     final permissionSnapshot = ref.watch(permissionStatusProvider).valueOrNull;
     final nowLocal = ref.watch(clockServiceProvider).nowLocal();
+    final ambientAccent = cookedAccentColor(cookedReport.level);
 
     final effectiveLockState = focusState.hasActiveSession
         ? LockVisualState.focusActive
