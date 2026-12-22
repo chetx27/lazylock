@@ -277,3 +277,7 @@ class _MetricTile extends StatelessWidget {
     this.accent,
   });
 
+  final String label;
+  final String value;
+  final Color? accent;
+
