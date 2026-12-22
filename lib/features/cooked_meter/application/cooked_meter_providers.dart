@@ -12,3 +12,19 @@ final recentCompletedForTruthProvider = StreamProvider<List<Task>>((ref) {
       .watchRecentCompletedTasksForTruth(limit: 20);
 });
 
+final timeTruthProfileProvider = Provider<TimeTruthProfile>((ref) {
+  final completed =
+      ref.watch(recentCompletedForTruthProvider).valueOrNull ?? const [];
+  final samples = completed
+      .where((t) => t.completedAtUtc != null)
+      .map(
+        (t) => TimeTruthSample(
+          estimatedMinutes: t.estimatedMinutes,
+          actualMinutes: t.actualMinutes,
+          completedAtUtc: t.completedAtUtc!,
+        ),
+      )
+      .toList();
+  return TimeTruthEngine.compute(samples);
+});
+
