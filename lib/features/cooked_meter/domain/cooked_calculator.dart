@@ -109,3 +109,30 @@ abstract final class CookedCalculator {
           : task.estimatedMinutes;
     }
 
+    // Determine waking runway horizon: tightest cluster up to next sleep boundary
+    // (or latest task inside 24h when all remaining work is tomorrow).
+    final hasWorkBeforeSleep = relevantTasks.any(
+      (t) => !t.dueAtUtc.toLocal().isAfter(nextSleepStart),
+    );
+    final DateTime runwayEnd;
+    if (hasWorkBeforeSleep || relevantTasks.isEmpty) {
+      runwayEnd = nextSleepStart;
+    } else {
+      final latestDue = relevantTasks
+          .map((t) => t.dueAtUtc.toLocal())
+          .reduce((a, b) => a.isAfter(b) ? a : b);
+      runwayEnd = latestDue.isBefore(horizon24h) ? latestDue : horizon24h;
+    }
+
+    final wakingMinutes = computeWakingMinutes(
+      fromLocal: nowLocal,
+      toLocal: runwayEnd,
+      sleepStartMinutes: settings.sleepStartMinutesFromMidnight,
+      sleepEndMinutes: settings.sleepEndMinutesFromMidnight,
+    );
+    final availableMinutes = math.max(wakingMinutes, minAvailableMinutesFloor);
+
+    // Check uncompleted streak urgency (< 3h penalty, < 2h Cooked floor).
+    final hasLcTask = onlyActive.any((t) => t.kind == TaskKind.leetcode);
+    final hasGhTask = onlyActive.any((t) => t.kind == TaskKind.gitProject);
+
