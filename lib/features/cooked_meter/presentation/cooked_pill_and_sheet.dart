@@ -43,3 +43,49 @@ class CookedMeterPill extends StatelessWidget {
     final accent = cookedAccentColor(report.level);
     final bg = cookedSubtleBg(report.level);
 
+    return Material(
+      color: bg,
+      shape: StadiumBorder(
+        side: BorderSide(color: accent.withValues(alpha: 0.45)),
+      ),
+      child: InkWell(
+        onTap: () {
+          unawaited(LazyHaptics.chipLockedIn());
+          onTap();
+        },
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: accent,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.65),
+                      blurRadius: 8,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                report.label,
+                style: AppTypography.mono(
+                  fontSize: 11,
+                  color: accent,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
