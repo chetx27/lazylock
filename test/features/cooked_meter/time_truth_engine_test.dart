@@ -27,3 +27,36 @@ void main() {
       expect(profile4.calibrate(30), 30);
     });
 
+    test('activates at 5 valid samples and computes calibrated suggestion copy', () {
+      final profile = TimeTruthEngine.compute([
+        _sample(30, 48, 1), // 1.6x
+        _sample(30, 45, 2), // 1.5x
+        _sample(30, 48, 3), // 1.6x
+        _sample(30, 51, 4), // 1.7x
+        _sample(30, 48, 5), // 1.6x
+      ]);
+
+      expect(profile.isActive, isTrue);
+      expect(profile.multiplier, closeTo(1.6, 0.01));
+      expect(profile.shouldShowSuggestion, isTrue);
+      expect(profile.calibrate(30), 48);
+      expect(
+        profile.suggestionCopy(30),
+        'You guessed 30m — your real average is ~48m (1.6x). Use 48m?',
+      );
+    });
+
+    test('trimmed median resists massive outliers (e.g. forgotten timer)', () {
+      final samples = <TimeTruthSample>[
+        _sample(30, 30, 1), // 1.0
+        _sample(30, 45, 2), // 1.5
+        _sample(30, 45, 3), // 1.5
+        _sample(30, 45, 4), // 1.5
+        _sample(30, 48, 5), // 1.6
+        _sample(30, 48, 6), // 1.6
+        _sample(30, 48, 7), // 1.6
+        _sample(30, 51, 8), // 1.7
+        _sample(30, 300, 9), // 10.0x outlier!
+        _sample(30, 3, 10), // 0.1x outlier!
+      ];
+
