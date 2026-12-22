@@ -266,8 +266,10 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     highlighted: true,
                   ),
                 _ParsedTokenChip(
-                  label: 'Est: ${_draft.estimatedMinutes}m',
-                  highlighted: _draft.hasExplicitDuration,
+                  label: 'Est: ${shownMinutes}m',
+                  highlighted:
+                      _draft.hasExplicitDuration ||
+                      _calibratedMinutesOverride != null,
                 ),
                 if (_draft.kind == TaskKind.leetcode)
                   const _ParsedTokenChip(
@@ -281,6 +283,29 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   ),
               ],
             ),
+          if (canSuggestTruth) ...[
+            const SizedBox(height: AppTokens.space8),
+            InkWell(
+              onTap: () {
+                unawaited(LazyHaptics.chipLockedIn());
+                setState(() {
+                  _calibratedMinutesOverride =
+                      timeTruth.calibrate(_draft.estimatedMinutes);
+                });
+              },
+              borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  timeTruth.suggestionCopy(_draft.estimatedMinutes),
+                  style: AppTypography.mono(
+                    fontSize: 11.5,
+                    color: AppColors.lime,
+                  ),
+                ),
+              ),
+            ),
+          ],
           // No-Time-Found 1-tap Fallback Row
           if (hasText && !_draft.hasExplicitTime) ...[
             const SizedBox(height: AppTokens.space12),
