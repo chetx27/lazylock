@@ -111,3 +111,61 @@ void main() {
       expect(streakRisk.explanation, contains('GitHub streak unverified'));
     });
 
+    test('returns DEEP FRIED when estimated work exceeds available waking time', () {
+      final now = DateTime(2026, 12, 22, 21, 30); // 2h (120m) to sleep
+      final report = CookedCalculator.evaluate(
+        activeTasks: [_task(id: '1', dueLocal: now.add(const Duration(hours: 1)), estMinutes: 150)],
+        settings: _settings(),
+        nowLocal: now,
+        timeTruth: const TimeTruthProfile.inactive(),
+      );
+
+      expect(report.level, CookedLevel.deepFried);
+      expect(report.label, 'DEEP FRIED');
+      expect(report.loadRatio, greaterThanOrEqualTo(1.0));
+    });
+
+    test('subtracts sleep hours cleanly and enforces 15m available floor', () {
+      final waking = CookedCalculator.computeWakingMinutes(
+        fromLocal: DateTime(2026, 12, 22, 22, 30),
+        toLocal: DateTime(2026, 12, 23, 8, 30),
+        sleepStartMinutes: 1410, // 23:30
+        sleepEndMinutes: 450, // 07:30
+      );
+      // 22:30-23:30 (60m) + 07:30-08:30 (60m) = 120m waking
+      expect(waking, 120);
+
+      final almostSleep = DateTime(2026, 12, 22, 23, 25); // only 5m to sleep
+      final report = CookedCalculator.evaluate(
+        activeTasks: [_task(id: '1', dueLocal: almostSleep, estMinutes: 30)],
+        settings: _settings(),
+        nowLocal: almostSleep,
+        timeTruth: const TimeTruthProfile.inactive(),
+      );
+      expect(report.availableMinutes, 15); // floor prevents divide-by-zero
+      expect(report.level, CookedLevel.deepFried);
+    });
+
+    test('feeds calibrated Time Truth minutes directly into LoadRatio', () {
+      final now = DateTime(2026, 12, 22, 19, 30); // 240m to sleep
+      final truth = const TimeTruthProfile(
+        isActive: true,
+        sampleCount: 8,
+        multiplier: 2.0,
+        shouldShowSuggestion: true,
+      );
+
+      final report = CookedCalculator.evaluate(
+        activeTasks: [_task(id: '1', dueLocal: now.add(const Duration(hours: 1)), estMinutes: 90)],
+        settings: _settings(),
+        nowLocal: now,
+        timeTruth: truth,
+      );
+
+      expect(report.rawWorkMinutes, 90);
+      expect(report.workMinutes, 180); // 90 * 2.0x
+      expect(report.level, CookedLevel.cooked);
+      expect(report.timeTruthApplied, isTrue);
+    });
+  });
+}
