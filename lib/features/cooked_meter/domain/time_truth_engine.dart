@@ -67,3 +67,18 @@ abstract final class TimeTruthEngine {
         .toList()
       ..sort();
 
+    // Trim extremes when sample window is large enough to resist outliers.
+    final List<double> trimmed;
+    if (ratios.length >= 10) {
+      final trimEachSide = (ratios.length * 0.1).floor().clamp(1, 2);
+      trimmed = ratios.sublist(trimEachSide, ratios.length - trimEachSide);
+    } else if (ratios.length >= 6) {
+      trimmed = ratios.sublist(1, ratios.length - 1);
+    } else {
+      trimmed = ratios;
+    }
+
+    final median = _median(trimmed);
+    final clamped = median.clamp(minMultiplier, maxMultiplier);
+    final shouldSuggest = (clamped - 1.0).abs() >= suggestionDeadband;
+
