@@ -270,3 +270,10 @@ class CookedExplainSheet extends ConsumerWidget {
   }
 }
 
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({
+    required this.label,
+    required this.value,
+    this.accent,
+  });
+
