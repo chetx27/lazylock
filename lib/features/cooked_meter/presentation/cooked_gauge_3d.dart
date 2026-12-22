@@ -24,3 +24,46 @@ class CookedGauge3d extends StatelessWidget {
     final normalized = (loadRatio / 1.25).clamp(0.0, 1.0);
     final percentText = '${(loadRatio * 100).round()}%';
 
+    return SizedBox(
+      width: size,
+      height: size * 0.86,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0.0, end: normalized),
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, _) {
+          return CustomPaint(
+            painter: _CookedGauge3dPainter(
+              progress: value,
+              accentColor: accentColor,
+            ),
+            child: Align(
+              alignment: const Alignment(0, 0.24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    percentText,
+                    style: AppTypography.mono(
+                      fontSize: size * 0.22,
+                      fontWeight: FontWeight.w700,
+                      color: accentColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    style: AppTypography.label(
+                      color: AppColors.textSecondary,
+                    ).copyWith(fontSize: 10, letterSpacing: 1.0),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
