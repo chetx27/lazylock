@@ -88,9 +88,24 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     }
 
     setState(() => _isSaving = true);
+    final effectiveDraft = _calibratedMinutesOverride != null
+        ? ParsedTaskDraft(
+            rawInput: _draft.rawInput,
+            cleanTitle: _draft.cleanTitle,
+            dueAtLocal: _draft.dueAtLocal,
+            hasExplicitTime: _draft.hasExplicitTime,
+            timeChipLabel: _draft.timeChipLabel,
+            rolledToTomorrow: _draft.rolledToTomorrow,
+            recurrenceRule: _draft.recurrenceRule,
+            recurrenceLabel: _draft.recurrenceLabel,
+            estimatedMinutes: _calibratedMinutesOverride!,
+            hasExplicitDuration: true,
+            kind: _draft.kind,
+          )
+        : _draft;
     final shouldPromptNotifications = await ref
         .read(tasksControllerProvider.notifier)
-        .createTaskFromDraft(_draft, overrideDueLocal: overrideDueLocal);
+        .createTaskFromDraft(effectiveDraft, overrideDueLocal: overrideDueLocal);
 
     if (mounted) {
       Navigator.of(context).pop(shouldPromptNotifications);
@@ -159,6 +174,12 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final hasText = _draft.cleanTitle.isNotEmpty;
     final nowLocal = ref.read(clockServiceProvider).nowLocal();
+    final timeTruth = ref.watch(timeTruthProfileProvider);
+    final shownMinutes = _calibratedMinutesOverride ?? _draft.estimatedMinutes;
+    final canSuggestTruth = hasText &&
+        timeTruth.shouldShowSuggestion &&
+        _calibratedMinutesOverride == null &&
+        timeTruth.calibrate(_draft.estimatedMinutes) != _draft.estimatedMinutes;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
