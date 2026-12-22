@@ -67,3 +67,22 @@ class CookedGauge3d extends StatelessWidget {
   }
 }
 
+class _CookedGauge3dPainter extends CustomPainter {
+  _CookedGauge3dPainter({
+    required this.progress,
+    required this.accentColor,
+  });
+
+  final double progress;
+  final Color accentColor;
+
+  static const double _startAngle = 150 * math.pi / 180;
+  static const double _totalSweep = 240 * math.pi / 180;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height * 0.56);
+    final stroke = size.width * 0.095;
+    final radius = (size.width - stroke) / 2 - 4;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
