@@ -86,3 +86,40 @@ class _CookedGauge3dPainter extends CustomPainter {
     final radius = (size.width - stroke) / 2 - 4;
     final rect = Rect.fromCircle(center: center, radius: radius);
 
+    // Ambient semantic glow
+    final haloPaint = Paint()
+      ..color = accentColor.withValues(alpha: 0.16)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, size.width * 0.14);
+    canvas.drawArc(rect, _startAngle, _totalSweep * progress, false, haloPaint);
+
+    // Recessed brushed carbon gauge track
+    final trackPaint = Paint()
+      ..color = AppColors.streakTrack
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = stroke;
+    canvas.drawArc(rect, _startAngle, _totalSweep, false, trackPaint);
+
+    // Micro hairline inner rim
+    final innerRim = Paint()
+      ..color = Colors.white.withValues(alpha: 0.07)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius - stroke * 0.52),
+      _startAngle,
+      _totalSweep,
+      false,
+      innerRim,
+    );
+
+    // Active progress arc with specular glass highlight
+    final sweep = _totalSweep * progress.clamp(0.0, 1.0);
+    if (sweep > 0.02) {
+      final activePaint = Paint()
+        ..color = accentColor
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = stroke;
+      canvas.drawArc(rect, _startAngle, sweep, false, activePaint);
+
