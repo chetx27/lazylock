@@ -304,6 +304,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ],
         ),
       ),
+        ],
+      ),
     );
   }
 
@@ -312,6 +314,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     required HomeTaskBuckets buckets,
     required DateTime nowLocal,
     required LockVisualState lockState,
+    required TimeTruthProfile timeTruth,
     required int? activeElapsedSeconds,
   }) {
     if (buckets.isEmpty) {
@@ -332,6 +335,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           NowHeroCard(
             rankedTask: buckets.nowTask!,
             nowLocal: nowLocal,
+            timeTruth: timeTruth,
+            onAcceptCalibratedEstimate: (mins) =>
+                controller.acceptCalibratedEstimate(
+              buckets.nowTask!.task,
+              mins,
+            ),
             activeElapsedSeconds: buckets.nowTask!.isActiveFocus
                 ? activeElapsedSeconds
                 : null,
@@ -476,6 +485,8 @@ class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.lockState,
     required this.focusProgress,
+    required this.cookedReport,
+    required this.onOpenCookedSheet,
     required this.onOpenSettings,
   });
 
