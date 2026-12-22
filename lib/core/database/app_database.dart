@@ -346,4 +346,20 @@ class AppDatabase extends _$AppDatabase {
 
     return matching.map((e) => e.title).toList();
   }
+
+  /// Watches the most recent completed tasks with valid duration data for Time Truth.
+  Stream<List<Task>> watchRecentCompletedTasksForTruth({int limit = 20}) {
+    return (select(tasks)
+          ..where(
+            (t) =>
+                t.status.equalsValue(TaskStatus.completed) &
+                t.actualMinutes.isBiggerThanValue(0) &
+                t.estimatedMinutes.isBiggerThanValue(0) &
+                t.completedAtUtc.isNotNull(),
+          )
+          ..orderBy([(t) => OrderingTerm.desc(t.completedAtUtc)])
+          ..limit(limit))
+        .watch();
+  }
+
 }
