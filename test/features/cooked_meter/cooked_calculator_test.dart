@@ -55,3 +55,59 @@ void main() {
         timeTruth: const TimeTruthProfile.inactive(),
       );
 
+      expect(report.level, CookedLevel.chill);
+      expect(report.label, 'CHILL');
+      expect(report.loadRatio, closeTo(0.10, 0.01));
+    });
+
+    test('returns SWEATING when load ratio is 0.35..0.69 or 1-2 tasks are overdue', () {
+      final now = DateTime(2026, 12, 22, 19, 30); // 4h (240m) to sleep
+      final overdueTiny = CookedCalculator.evaluate(
+        activeTasks: [_task(id: '1', dueLocal: now.subtract(const Duration(minutes: 30)), estMinutes: 15)],
+        settings: _settings(),
+        nowLocal: now,
+        timeTruth: const TimeTruthProfile.inactive(),
+      );
+      expect(overdueTiny.level, CookedLevel.sweating);
+
+      final midLoad = CookedCalculator.evaluate(
+        activeTasks: [_task(id: '2', dueLocal: now.add(const Duration(hours: 1)), estMinutes: 120)],
+        settings: _settings(),
+        nowLocal: now,
+        timeTruth: const TimeTruthProfile.inactive(),
+      );
+      expect(midLoad.level, CookedLevel.sweating);
+      expect(midLoad.loadRatio, closeTo(0.50, 0.01));
+    });
+
+    test('returns COOKED when load ratio >= 0.70 or unverified streak < 2h away', () {
+      final now = DateTime(2026, 12, 22, 19, 30); // 240m to sleep
+      final highLoad = CookedCalculator.evaluate(
+        activeTasks: [_task(id: '1', dueLocal: now.add(const Duration(hours: 1)), estMinutes: 190)],
+        settings: _settings(),
+        nowLocal: now,
+        timeTruth: const TimeTruthProfile.inactive(),
+      );
+      expect(highLoad.level, CookedLevel.cooked);
+
+      // GitHub streak < 2h away forces COOKED even with light load.
+      final lateLocal = DateTime(2026, 12, 22, 22, 15); // 1h 45m to local midnight
+      final streakRisk = CookedCalculator.evaluate(
+        activeTasks: [
+          _task(
+            id: 'git',
+            dueLocal: lateLocal.add(const Duration(minutes: 30)),
+            estMinutes: 15,
+            kind: TaskKind.gitProject,
+          ),
+        ],
+        settings: _settings(),
+        nowLocal: lateLocal,
+        timeTruth: const TimeTruthProfile.inactive(),
+        githubCompletedToday: false,
+      );
+      expect(streakRisk.level, CookedLevel.cooked);
+      expect(streakRisk.streakPenalty, CookedCalculator.streakPenaltyValue);
+      expect(streakRisk.explanation, contains('GitHub streak unverified'));
+    });
+
