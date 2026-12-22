@@ -281,3 +281,35 @@ class _MetricTile extends StatelessWidget {
   final String value;
   final Color? accent;
 
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCardActive,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: AppTypography.mono(
+              fontSize: 9.5,
+              color: AppColors.textTertiary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: AppTypography.mono(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: accent ?? AppColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
