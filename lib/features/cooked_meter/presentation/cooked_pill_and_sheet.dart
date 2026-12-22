@@ -89,3 +89,27 @@ class CookedMeterPill extends StatelessWidget {
   }
 }
 
+/// Explainability bottom sheet showing exact W / A math, reasons, and Time Truth.
+class CookedExplainSheet extends ConsumerWidget {
+  const CookedExplainSheet({super.key});
+
+  static Future<void> show(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTokens.radiusSheet),
+        ),
+      ),
+      builder: (_) => const CookedExplainSheet(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final report = ref.watch(cookedReportProvider);
+    final timeTruth = ref.watch(timeTruthProfileProvider);
+    final accent = cookedAccentColor(report.level);
+
