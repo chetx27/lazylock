@@ -194,3 +194,33 @@ abstract final class CookedCalculator {
         'Calibrated by ${timeTruth.multiplier.toStringAsFixed(1)}x Time Truth',
     ];
 
+    final workStr = DateFormatters.formatDurationMinutes(calibratedWorkMinutes);
+    final availStr = DateFormatters.formatDurationMinutes(availableMinutes);
+    final streakSuffix = (lcUnverifiedUrgent && ghUnverifiedUrgent)
+        ? ' + LeetCode & GitHub streaks unverified.'
+        : (lcUnverifiedUrgent
+            ? ' + LeetCode streak unverified.'
+            : (ghUnverifiedUrgent ? ' + GitHub streak unverified.' : '.'));
+    final explanation =
+        '$workStr of work left vs $availStr before sleep ($sleepStartLabel)$streakSuffix';
+
+    return CookedReport(
+      level: level,
+      label: label,
+      message: message,
+      explanation: explanation,
+      workMinutes: calibratedWorkMinutes,
+      rawWorkMinutes: rawWorkMinutes,
+      availableMinutes: availableMinutes,
+      baseLoadRatio: baseRatio,
+      streakPenalty: streakPenalty,
+      loadRatio: totalRatio,
+      overdueCount: overdueCount,
+      relevantTaskCount: relevantTasks.length,
+      sleepStartLabel: sleepStartLabel,
+      reasons: reasons,
+      timeTruthApplied: timeTruth.isActive,
+      timeTruthMultiplier: timeTruth.multiplier,
+    );
+  }
+
