@@ -167,3 +167,30 @@ abstract final class CookedCalculator {
     final baseRatio = calibratedWorkMinutes / availableMinutes;
     final totalRatio = baseRatio + streakPenalty;
 
+    final CookedLevel level;
+    if (totalRatio >= 1.0) {
+      level = CookedLevel.deepFried;
+    } else if (totalRatio >= 0.70 || lcCritical || ghCritical) {
+      level = CookedLevel.cooked;
+    } else if (totalRatio >= 0.35 || overdueCount >= 1) {
+      level = CookedLevel.sweating;
+    } else {
+      level = CookedLevel.chill;
+    }
+
+    final (label, message) = switch (level) {
+      CookedLevel.chill => ('CHILL', CopyBank.cookedChill),
+      CookedLevel.sweating => ('SWEATING', CopyBank.cookedSweating),
+      CookedLevel.cooked => ('COOKED', CopyBank.cookedCooked),
+      CookedLevel.deepFried => ('DEEP FRIED', CopyBank.cookedDeepFried),
+    };
+
+    final reasons = <String>[
+      if (overdueCount > 0)
+        '$overdueCount overdue task${overdueCount == 1 ? '' : 's'}',
+      if (lcUnverifiedUrgent) 'LeetCode streak unverified',
+      if (ghUnverifiedUrgent) 'GitHub streak unverified',
+      if (timeTruth.isActive && timeTruth.shouldShowSuggestion)
+        'Calibrated by ${timeTruth.multiplier.toStringAsFixed(1)}x Time Truth',
+    ];
+
