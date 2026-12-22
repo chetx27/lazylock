@@ -16,3 +16,41 @@ enum CookedLevel {
   deepFried,
 }
 
+class CookedReport {
+  const CookedReport({
+    required this.level,
+    required this.label,
+    required this.message,
+    required this.explanation,
+    required this.workMinutes,
+    required this.rawWorkMinutes,
+    required this.availableMinutes,
+    required this.baseLoadRatio,
+    required this.streakPenalty,
+    required this.loadRatio,
+    required this.overdueCount,
+    required this.relevantTaskCount,
+    required this.sleepStartLabel,
+    required this.reasons,
+    required this.timeTruthApplied,
+    required this.timeTruthMultiplier,
+  });
+
+  final CookedLevel level;
+  final String label;
+  final String message;
+  final String explanation;
+  final int workMinutes;
+  final int rawWorkMinutes;
+  final int availableMinutes;
+  final double baseLoadRatio;
+  final double streakPenalty;
+  final double loadRatio;
+  final int overdueCount;
+  final int relevantTaskCount;
+  final String sleepStartLabel;
+  final List<String> reasons;
+  final bool timeTruthApplied;
+  final double timeTruthMultiplier;
+}
+
